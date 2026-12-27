@@ -68,7 +68,7 @@ Use [your own zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_
 | `TZ` | `America/Los_Angeles` | Your time zone |
 | `CB_PORT` | `8080` | The port the app listens on |
 | `CB_HOST` | `localhost` | The name you type for HTTPS (see below) |
-| `CB_ALLOW_EMBED` | off | Set to `1` only to show the app inside another page, such as a Home Assistant dashboard (needs HTTPS, see [Home Assistant](#using-it-with-home-assistant)) |
+| `CB_ALLOW_EMBED` | off | Set to `1` only to show the app inside a page on a *different address* over HTTPS, such as Home Assistant on another computer (see [Home Assistant](#using-it-with-home-assistant), Case B). Not needed for the usual same-computer setup |
 
 ### 4. Start it
 
@@ -330,20 +330,23 @@ Wall mounts and stands for tablets are cheap and make a big difference to whethe
 
 If you already run [Home Assistant](https://www.home-assistant.io/), CounterBalance can be **a tab on your dashboard**, next to your lights and media tabs, using the same tablet you already have on the wall. CounterBalance has no Home Assistant integration (no sensors or notifications); this only shows the app inside a tab.
 
-**1. Get CounterBalance onto HTTPS and allow embedding.** A dashboard tab shows CounterBalance *inside* a Home Assistant page, and browsers are strict about that. Plain HTTP cannot work: Home Assistant over HTTPS refuses to show an `http://` page inside it, and even over HTTP the browser drops the PIN login cookie for a page shown inside another address (you type the PIN and the lock screen comes back). So:
+**1. Pick your case.**
 
-- Turn on [HTTPS](#https-and-the-not-secure-warning) and install its certificate on the tablet. Note the exact address, for example `https://192.168.1.20:8443` (Docker) or `https://counterbalance.local` (Pi). It must match the name you gave the certificate (`CB_HOST` for Docker).
-- Allow embedding:
+- **Case A (most people): Home Assistant opens over plain `http://` and runs on the same computer as CounterBalance (Docker).** Nothing to turn on, no certificate, no setting. Browsers treat a different *port* on the same address as the same site, so the PIN login works inside the tab. Do the three steps below.
+- **Case B: CounterBalance is on a different computer than Home Assistant (for example the Raspberry Pi), or Home Assistant is opened over `https://`.** An `https://` page refuses to show an `http://` page inside it, and a different address counts as a different site, which drops the login cookie. You need [HTTPS](#https-and-the-not-secure-warning) and embedding switched on:
   - *Docker:* add `CB_ALLOW_EMBED=1` to your `.env` file, then `docker compose --profile https up -d`.
   - *Pi:* run `sudo systemctl edit counterbalance-tls`, add these two lines, save, then `sudo systemctl restart counterbalance-tls`:
     ```
     [Service]
     Environment=CB_ALLOW_EMBED=1
     ```
+  Then use your `https://` address as the card `url` in step 3 instead of the `/local/...` one, and read "Where it does not work" below. If that is too much, use the button at the end of this section.
+
+**Case A, one-time file (this is what makes it survive an address change).** Copy `home_assistant/counterbalance.html` from this folder into the `www` folder inside your Home Assistant configuration folder (create `www` if it does not exist; the first time you create it, restart Home Assistant). Home Assistant then serves it at `/local/counterbalance.html`. The page only does one thing: it sends the card to CounterBalance on whatever address Home Assistant itself was opened with. So if your computer's IP address changes, or you switch to a `.local` name, the tab keeps working and you edit nothing. If you changed `CB_PORT`, open the file and change `PORT` to match. (If the computer's address changes, the Home Assistant app on your tablet needs the new address anyway, since it has the old one saved; reserving the address in your router avoids that, but it is not required for CounterBalance.)
 
 **2. Install the iframe card (one time).** The [Ingress webpage card](https://github.com/lovelylain/ha-addon-iframe-card) is a free custom card for Home Assistant that shows a web page in a card. Install it through [HACS](https://hacs.xyz/): **HACS, three-dot menu, Custom repositories**, add `https://github.com/lovelylain/ha-addon-iframe-card` as type **Dashboard**, search for "Ingress webpage card", **Download**, then reload your browser. Its card type is `custom:addon-iframe-card`. (Despite the name, "ingress" only matters for Home Assistant add-ons. For a normal address like ours it behaves exactly like Home Assistant's built-in Webpage card, which is `type: iframe`. If you would rather not install anything, use `type: iframe` in the YAML below instead.)
 
-**3. Add the tab.** Open your dashboard, three-dot menu, **Edit dashboard**, three-dot menu, **Raw configuration editor**, and add this as another entry under `views:` (keep your existing views). Change `url` to your address from step 1.
+**3. Add the tab.** Open your dashboard, three-dot menu, **Edit dashboard**, three-dot menu, **Raw configuration editor**, and add this as another entry under `views:` (keep your existing views). Case A uses the line below as it is. In Case B, change `url` to your `https://` address.
 
 ```yaml
   - type: sections
@@ -356,7 +359,7 @@ If you already run [Home Assistant](https://www.home-assistant.io/), CounterBala
       - type: grid
         cards:
           - type: custom:addon-iframe-card
-            url: https://192.168.1.20:8443
+            url: /local/counterbalance.html
             aspect_ratio: 150%
             grid_options:
               columns: full
@@ -371,7 +374,8 @@ Save, and a **Budget** tab appears in your dashboard header. If you want the app
 
 - **Safari and iPad, and Firefox:** they block login cookies inside embedded pages by default, so the tab will keep asking for the PIN. Use the button below.
 - **The Home Assistant phone/tablet app, and kiosk apps built on Android's WebView (including Fully Kiosk):** may reject a certificate from your own certificate authority, or block the cookie. We have not tested these. If the tab fails there, use the button.
-- Chrome on Android and on a computer is the combination to use. We checked the login cookie behaviour in Chrome, inside a page from another address. We have not run the card itself, or Home Assistant, end to end.
+- These apply to Case B. For Case A, we checked in Chrome that the PIN is saved and the login survives a reload when the app is framed from another port on the same address; we have not yet run it inside the Home Assistant Android app.
+- Chrome on Android and on a computer is the combination to use for Case B. We checked the login cookie behaviour in Chrome, inside a page from another address. We have not run the card itself, or Home Assistant, end to end.
 
 **The simple fallback: a button that opens it as a full page.** This needs no HTTPS, no embedding and no extra card, and it works on every device. Add a Button card to any view:
 

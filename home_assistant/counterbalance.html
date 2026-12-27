@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CounterBalance</title>
+<!--
+  Copy this file to your Home Assistant "www" folder (the one that contains your config). Home Assistant then serves it as
+  /local/counterbalance.html. It sends the card to CounterBalance on the SAME address Home Assistant was opened with, so an
+  IP address that changes, or a .local name, never needs editing in the dashboard.
+  Change PORT only if you changed CB_PORT. Home Assistant and CounterBalance must be on the same computer.
+-->
+<body style="font-family:sans-serif;margin:2rem">
+<script>
+  var PORT = 8080;
+  var target = "http://" + location.hostname + ":" + PORT + "/";
+  document.write('<p>Opening CounterBalance... <a href="' + target + '">tap here if nothing happens</a></p>');
+  location.replace(target);
+</script>
+<noscript>This page needs JavaScript.</noscript>
+</body>
