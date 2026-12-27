@@ -1,0 +1,9 @@
+{% extends "base_bare.html" %}
+{% block body %}
+<h1>Welcome to {{ brand }}</h1><p class="lead">Choose a PIN. You will use it to open the app on a new tablet. Pick 4 to 8 digits you will remember.</p>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<form method="post">
+<div class="fld"><label>New PIN</label><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autofocus></div>
+<div class="fld"><label>Type it again</label><input name="again" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required></div>
+<div class="acts"><button class="btn big">Save PIN</button></div></form>
+{% endblock %}

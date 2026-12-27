@@ -1,0 +1,15 @@
+[Unit]
+Description=CounterBalance Wi-Fi watchdog (opens a setup hotspot if the home Wi-Fi is lost)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=CB_DATA=__DATA_DIR__
+ExecStart=__APP_DIR__/.venv/bin/python -m counterbalance.wifi_watchdog
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

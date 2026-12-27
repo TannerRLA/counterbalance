@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="topbar2"><a class="back" href="{{ url_for('settings') }}">&lsaquo; Settings</a><h2 class="t" style="margin:0">Paydays for {{ year }}</h2><span class="spacer"></span>
+ <a class="btn ghost" href="{{ url_for('pay', year=year-1) }}">&lsaquo; {{ year-1 }}</a> <a class="btn ghost" href="{{ url_for('pay', year=year+1) }}">{{ year+1 }} &rsaquo;</a></div>
+<p class="note" style="margin:0 0 12px">Every payday for the year, with what you expect to take home. Paychecks change (taxes, 401k, overtime), so you get a reminder a few days before each payday to type the real amount. Tap any paycheck to change it.</p>
+<div class="card group"><h3>Pay schedules</h3>
+{% for s in scheds %}<div class="item"><div class="nm">{{ s.name }}<small>{{ sched_label(s) }}, about {{ s.amount|usd }}</small></div><button class="btn ghost" onclick="openSheet('/sheet/schedule?id={{ s.id }}')">Edit</button></div>
+{% else %}<div class="item" style="color:var(--mute)">No pay schedule yet. Set one up and the whole year fills in.</div>{% endfor %}
+<div class="item" style="justify-content:flex-end"><button class="btn big" onclick="openSheet('/sheet/schedule')">+ Pay schedule</button> <button class="btn ghost big" onclick="openSheet('/sheet/income?month={{ year }}-{{ '%02d' % (now_month if now_month else 1) }}')">+ One paycheck</button></div></div>
+{% if not months %}<div class="card" style="padding:22px;margin-top:12px">Nothing for {{ year }} yet.</div>{% endif %}
+{% for m, label, rows in months %}
+<div class="card group" style="margin-top:12px"><h3>{{ label }}<span>{{ rows|sum(attribute='amount')|usd }}</span></h3>
+ {% for r in rows %}<div class="item inc" onclick="openSheet('/sheet/income?id={{ r.id }}&month={{ r.month }}{{ '&confirm=1' if not r.confirmed }}')"><div class="box in">+</div>
+  <div class="nm x">{{ r.name }}<small>{{ r.pay_date|dow }} {{ r.pay_date|md }}{% if not r.confirmed %} &middot; <b style="color:var(--yellow-ink)">expected</b>{% else %} &middot; confirmed{% endif %}{% if r.note %} &middot; {{ r.note }}{% endif %}</small></div>
+  <span class="amt x">{{ r.amount|usd }}</span><span class="edit x">&#8942;</span></div>{% endfor %}</div>
+{% endfor %}
+{% if months %}<p class="note">{{ n }} paydays, {{ total|usd }} expected for {{ year }}. {{ n_exp }} still expected, not yet confirmed.</p>{% endif %}
+<div style="height:90px"></div>
+{% endblock %}

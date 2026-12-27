@@ -1,0 +1,12 @@
+.venv
+.git
+__pycache__
+*.pyc
+.pytest_cache
+tests
+preview
+docs
+deploy
+*.db
+*.db-wal
+*.db-shm

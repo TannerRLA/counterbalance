@@ -1,0 +1,12 @@
+{% macro group(g, ym) %}
+<div class="card group"><h3>Pay on {{ g.date|md }}<span>{{ g.subtotal|usd }}</span></h3>
+{% if g.income %}<div class="inline-inc">Income {{ g.income|usd }} &middot; <b class="{{ 'neg' if g.left < 0 }}">{{ (g.left if g.left >= 0 else -g.left)|usd }} {{ 'left after these bills' if g.left >= 0 else 'short for these bills' }}</b></div>{% endif %}
+{% for o in g['items'] %}
+<div class="item {{ o.cls }}" data-id="{{ o.id }}" data-name="{{ o.name }}">
+  <div class="box x" onclick="togglePaid({{ o.id }}, {{ 'false' if o.paid_at else 'true' }})">&#10003;</div>
+  <div class="nm x" onclick="openSheet('/sheet/obligation?id={{ o.id }}&month={{ ym }}')">{{ o.name }}<small>Due {{ o.due_date|md }}{% if o.note %} &middot; {{ o.note }}{% endif %}</small></div>
+  <span class="chip">{{ o.label }}</span><span class="amt x" onclick="openSheet('/sheet/obligation?id={{ o.id }}&month={{ ym }}')">{{ o.planned_amount|usd }}</span>
+  <span class="edit x" onclick="openSheet('/sheet/obligation?id={{ o.id }}&month={{ ym }}')">&#8942;</span>
+</div>
+{% endfor %}</div>
+{% endmacro %}

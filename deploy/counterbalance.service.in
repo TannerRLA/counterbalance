@@ -1,0 +1,18 @@
+[Unit]
+Description=CounterBalance household budget
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=CB_DB=__DATA_DIR__/counterbalance.db
+__MODE_LINE__
+ExecStart=__APP_DIR__/.venv/bin/gunicorn -w 1 --threads 2 -b 0.0.0.0:80 --access-logfile - run:app
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=3
+MemoryMax=220M
+
+[Install]
+WantedBy=multi-user.target

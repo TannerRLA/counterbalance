@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#14181d">
+<link rel="icon" href="/static/icon-192.png">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="top">
+  <h1>{{ brand }}</h1>
+  <span class="sub">{{ today.strftime('%A, %b %-d') }}{% if fixed_today %} (demo date){% endif %}</span>
+  <span class="spacer"></span>
+  <button class="sound" id="companybtn" onclick="enterCompany()" style="cursor:pointer;color:var(--ink);font-weight:600;margin-right:10px;background:var(--card);font-family:inherit;font-size:14px">Company mode</button>
+  <button class="sound wait" id="soundpill" type="button" style="cursor:pointer;background:var(--card);font-family:inherit;font-size:14px">Sound alerts: <b>{{ 'tap to enable' if sound_on else 'off' }}</b></button>
+</header>
+<main id="main">
+{% for a in income_alerts %}<div class="banner yellow" style="justify-content:space-between"><span style="display:flex;gap:12px;align-items:center"><span class="dot"></span><span>PAY CHECK: payday {{ a.pay_date|md }} ({{ a.when }}) is expected to be <b>{{ a.amount|usd }}</b>. Update it to what you will actually get.</span></span><button class="btn" onclick="openSheet('/sheet/income?id={{ a.id }}&month={{ a.month }}&confirm=1')">Update pay</button></div>{% endfor %}
+{% block main %}{% endblock %}</main>
+<nav class="bottom">
+  <a href="{{ url_for('month', ym=cur_month) }}" class="{{ 'on' if page=='month' }}">This Month</a>
+  <a href="{{ url_for('quarter') }}" class="{{ 'on' if page=='quarter' }}">Quarter</a>
+  <a href="{{ url_for('history') }}" class="{{ 'on' if page=='history' }}">History</a>
+  <a href="{{ url_for('balances') }}" class="{{ 'on' if page=='balances' }}">Balances</a>
+  <a href="{{ url_for('proj') }}" class="{{ 'on' if page=='proj' }}">Projection</a>
+  <a href="{{ url_for('settings') }}" class="{{ 'on' if page=='settings' }}">Settings</a>
+</nav>
+{% block fab %}{% endblock %}
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>window.CB={due:{{ due_dates|tojson }},today:"{{ today.isoformat() }}",fixed:{{ 'true' if fixed_today else 'false' }},lead:{{ lead }},repeat:{{ repeat }},quiet:["{{ quiet[0] }}","{{ quiet[1] }}"],sound:{{ 'true' if sound_on else 'false' }}};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block main %}
+<style>
+.wiz{max-width:980px;margin:0 auto}
+.wiz .steps2{display:flex;gap:8px;margin:0 0 14px}.wiz .steps2 i{flex:1;height:8px;border-radius:6px;background:var(--line)}.wiz .steps2 i.on{background:var(--accent)}
+.wiz h2{margin:6px 0 4px}.wiz .lead{color:var(--mute);margin:0 0 14px;font-size:17px}
+.wiz .nav{display:flex;gap:12px;justify-content:space-between;margin:18px 0 90px}
+.wiz table input[type=text],.wiz table input[type=date]{font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;width:100%}
+.wiz .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.wiz .tabs a{padding:10px 16px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}.wiz .tabs a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wiz td.chk input{width:30px;height:30px}
+.wiz table input:disabled{opacity:.35}
+</style>
+<div class="wiz">
+<div class="steps2">{% for i in range(total) %}<i class="{{ 'on' if i < n }}"></i>{% endfor %}</div>
+<div class="note" style="margin:0 0 4px">Get started &middot; step {{ n }} of {{ total }}</div>
+
+{% if step == 'welcome' %}
+<h2>Welcome. Let's set this up together.</h2>
+<p class="lead">It takes about 15 minutes, and you only do it once. You can stop and come back at any time.</p>
+<div class="card" style="padding:22px">
+ <ol style="font-size:19px;line-height:1.6;margin:0;padding-left:24px">
+  <li><b>Check the connection</b> (Wi-Fi, address, date).</li>
+  <li><b>Check your bills</b> and add anything that is missing.</li>
+  <li><b>Check your debts</b> (cards, Affirm, and so on).</li>
+  <li><b>Catch up on past months.</b> Tick what you already paid and what you really paid. Nothing here counts as late.</li>
+  <li><b>Check your balances</b> against your statements.</li>
+  <li><b>Add what you get paid.</b></li>
+ </ol>
+</div>
+<div class="banner demo" style="margin-top:14px"><span class="dot"></span>Alerts start in <b>{{ start_label }}</b>. Everything before that is kept as history and is never marked late.</div>
+
+{% elif step == 'connect' %}
+<h2>Connection check</h2>
+<p class="lead">{% if appliance %}Make sure the box is on your home Wi-Fi and this tablet can reach it.{% else %}Make sure the tablets and phones that will use this can reach it, and that the date is right.{% endif %}</p>
+<div class="card" id="checks"><table>
+{% if appliance %}
+<tr><td style="width:44px" id="c_wifi_i">{{ '&#10003;'|safe if wst.connected else '&#10007;'|safe }}</td><td><b>Box on Wi-Fi</b><small style="display:block;color:var(--mute)">{% if wst.connected %}Connected to <b>{{ wst.ssid }}</b>{% if wst.ip %} ({{ wst.ip }}){% endif %}{% elif wst.hotspot %}Showing its own setup network right now. Join your home Wi-Fi below.{% else %}Not connected to Wi-Fi.{% endif %}</small></td>
+ <td class="n"><a class="btn {{ 'ghost' if wst.connected }}" href="{{ url_for('wifi_page') }}">{{ 'Change Wi-Fi' if wst.connected else 'Connect to Wi-Fi' }}</a></td></tr>
+{% endif %}
+<tr><td id="c_reach_i" style="width:44px">&hellip;</td><td><b>This device can reach the app</b><small style="display:block;color:var(--mute)" id="c_reach">Testing&hellip;</small></td><td></td></tr>
+<tr><td id="c_addr_i">&#10003;</td><td><b>Address to use on other devices</b><small style="display:block;color:var(--mute)">Open <b>{{ 'https' if https else 'http' }}://{{ host }}</b> on each tablet or phone, then add it to the home screen.</small></td><td></td></tr>
+<tr><td id="c_date_i">&hellip;</td><td><b>Date and time zone</b><small style="display:block;color:var(--mute)" id="c_date">Checking&hellip;</small></td><td></td></tr>
+<tr><td id="c_sec_i">&hellip;</td><td><b>Secure connection</b><small style="display:block;color:var(--mute)" id="c_sec">Checking&hellip;</small></td><td></td></tr>
+</table></div>
+<div class="note">{% if appliance %}If you change Wi-Fi, this tablet will lose the connection for about a minute. Reconnect it to your home Wi-Fi and open the app again; Get started comes back to this step.{% endif %}</div>
+<button class="btn ghost" style="margin-top:10px" onclick="location.reload()">Run the check again</button>
+<script>
+(async()=>{
+ const ok=(id,good,msg)=>{document.getElementById(id+'_i').innerHTML=good===null?'&#9888;':good?'&#10003;':'&#10007;';document.getElementById(id+'_i').style.color=good===null?'var(--yellow-ink)':good?'var(--accent)':'var(--red-ink)';if(msg)document.getElementById(id).textContent=msg};
+ try{const t=performance.now();const r=await fetch('/healthz',{cache:'no-store'});ok('c_reach',r.ok,r.ok?'Yes ('+Math.round(performance.now()-t)+' ms).':'The app answered with an error.')}catch(e){ok('c_reach',false,'No. Check this device is on the same Wi-Fi as the app.')}
+ const l=new Date(),pad=n=>String(n).padStart(2,'0'),local=l.getFullYear()+'-'+pad(l.getMonth()+1)+'-'+pad(l.getDate()),srv='{{ server_today }}';
+ const zone=(Intl.DateTimeFormat().resolvedOptions().timeZone)||'';
+ if(local===srv)ok('c_date',true,'The app and this device agree it is '+srv+(zone?' ('+zone+').':'.'));
+ else ok('c_date',false,'This device says '+local+' but the app says '+srv+'.{% if not appliance %} Set TZ in the .env file (for example TZ=America/Chicago) and restart the container.{% else %} Check the tablet date and time are set to automatic.{% endif %}');
+ if(location.protocol==='https:'&&window.isSecureContext)ok('c_sec',true,'Yes. You can install the app to the home screen.');
+ else if(location.protocol==='https:')ok('c_sec',false,'The page is HTTPS but the browser does not trust the certificate yet. Install the certificate (see the setup guide), then reload.');
+ else ok('c_sec',null,'Not secure (plain http). It works, but Chrome cannot install it as a full-screen app until you use https and trust its certificate.');
+})();
+</script>
+
+{% elif step == 'bills' %}
+<h2>Your monthly bills</h2>
+<p class="lead">These appear every month on their own (rent, insurance, phone, and so on). Fix any amount or due day that is wrong, and add anything missing.</p>
+<div class="card"><table>
+<tr><th>Bill</th><th class="n">Amount</th><th>Due on</th><th>Paid from payday</th><th>Active</th><th></th></tr>
+{% for t in tpls %}<tr><td><b>{{ t.name }}</b></td><td class="n">{{ t.amount|usd }}</td><td>{{ t.due_day|ord }}</td><td>{{ (t.pay_day or t.due_day)|ord }}</td>
+<td><div class="toggle {{ '' if t.active else 'off' }} x" style="width:54px;height:30px" onclick="post('/templates/{{ t.id }}/toggle','','{{ t.name|e }} {{ 'will no longer' if t.active else 'will' }} appear each month')"></div></td>
+<td class="n"><button class="btn ghost" onclick="openSheet('/sheet/template?id={{ t.id }}')">Edit</button></td></tr>{% endfor %}
+</table></div>
+<div style="margin-top:12px"><button class="btn big" onclick="openSheet('/sheet/template')">+ Add a bill</button></div>
+
+{% elif step == 'debts' %}
+<h2>Your debts</h2>
+<p class="lead">Cards, store cards, Affirm and other loans. Tap one to fix its balance, interest rate, limit or monthly payment, or add one that is missing. You will check the exact balances again in step 5.</p>
+<div class="card"><table>
+<tr><th>Account</th><th class="n">Balance</th><th class="n">Monthly payment</th><th class="n">APR</th><th></th></tr>
+{% for a in accts %}<tr><td><b>{{ a.name }}</b></td><td class="n">{{ a.balance|usd }}</td><td class="n">{{ a.payment|usd }}</td><td class="n">{{ '%.2f' % (a.apr*100) }}%</td><td class="n"><button class="btn ghost" onclick="openSheet('/sheet/account?id={{ a.id }}')">Edit</button></td></tr>{% endfor %}
+</table></div>
+<div style="margin-top:12px"><button class="btn big" onclick="openSheet('/sheet/account')">+ Add a debt</button></div>
+
+{% elif step == 'catchup' %}
+<h2>Catch up on past months</h2>
+<p class="lead">Pick a month and tick every bill you already paid. Change the amount if you paid something different, and the date if it was not on the due date.</p>
+<div class="tabs">{% for m in months %}<a class="{{ 'on' if m.ym == ym }}" href="{{ url_for('start', step='catchup', m=m.ym) }}">{{ m.label }}</a>{% endfor %}</div>
+{% if tracked %}<div class="banner yellow"><span class="dot"></span>{{ month_label }} is already being tracked. A bill you leave unticked will show as overdue once its due date has passed.</div>
+{% else %}<div class="banner demo"><span class="dot"></span>{{ month_label }} is history. Nothing here is ever marked late, whatever you tick.</div>{% endif %}
+{% if request.args.get('saved') %}<div class="banner" style="background:var(--card);border:1px solid var(--accent)"><span class="dot"></span>Saved.</div>{% endif %}
+<form method="post" action="{{ url_for('start_catchup') }}">
+<input type="hidden" name="m" value="{{ ym }}">
+<div class="card"><table>
+<tr><th style="width:56px">Paid</th><th>Bill</th><th class="n">Planned</th><th style="width:150px">Amount paid</th><th style="width:190px">Date paid</th></tr>
+{% for r in rows %}<tr>
+ <td class="chk"><input type="hidden" name="ids" value="{{ r.id }}"><input type="checkbox" name="paid_{{ r.id }}" value="1" {{ 'checked' if r.paid_at }} onchange="catchRow(this,{{ r.id }})"></td>
+ <td><b>{{ r.name }}</b><small style="display:block;color:var(--mute)">Due {{ r.due_date|md }}</small></td>
+ <td class="n">{{ r.planned_amount|usd }}</td>
+ <td><input type="text" inputmode="decimal" name="amt_{{ r.id }}" id="amt_{{ r.id }}" value="{{ '%g' % ((r.paid_amount if r.paid_amount is not none else r.planned_amount)/100) }}" {{ '' if r.paid_at else 'disabled' }}></td>
+ <td><input type="date" name="on_{{ r.id }}" id="on_{{ r.id }}" value="{{ r.paid_on }}" max="{{ today_iso }}" {{ '' if r.paid_at else 'disabled' }}></td>
+</tr>{% endfor %}
+{% if not rows %}<tr><td colspan="5" style="color:var(--mute)">No bills in this month.</td></tr>{% endif %}
+</table></div>
+<div style="margin-top:12px"><button class="btn big">Save {{ month_label }}</button></div>
+</form>
+<script>function catchRow(cb,id){document.getElementById('amt_'+id).disabled=!cb.checked;document.getElementById('on_'+id).disabled=!cb.checked}</script>
+
+{% elif step == 'balances' %}
+<h2>Check your balances</h2>
+<p class="lead">Look at each card's statement or app and type what it owes <b>today</b>. We start you off with the last balance we had, minus the payments you just recorded, so it is close but not exact.</p>
+<form method="post" action="{{ url_for('start_balances') }}">
+<div class="card"><table>
+<tr><th>Account</th><th class="n">Last recorded</th><th class="n">Payments since</th><th style="width:200px">Owes today</th></tr>
+{% for a in accts %}<tr><td><b>{{ a.name }}</b></td><td class="n">{{ a.balance|usd }}{% if a.as_of %}<small style="display:block;color:var(--mute)">as of {{ a.as_of|md }}</small>{% endif %}</td><td class="n">{{ ('-' ~ (a.paid_after|usd)) if a.paid_after else '-' }}</td>
+<td><input type="text" inputmode="decimal" name="bal_{{ a.id }}" value="{{ '%g' % (a.estimate/100) }}" style="font-size:20px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%"></td></tr>{% endfor %}
+</table></div>
+<div style="margin-top:12px"><button class="btn big">Save balances and continue</button></div>
+</form>
+
+{% elif step == 'income' %}
+<h2>What you get paid</h2>
+<p class="lead">Pay changes from paycheck to paycheck (taxes, 401k), so tell us your pay <b>schedule</b> and about how much. We fill in every payday for the year as <i>expected</i> and remind you {{ lead }} days before each one to type the real amount.</p>
+<div class="card group"><h3>Pay schedules</h3>
+{% for s in scheds %}<div class="item"><div class="nm">{{ s.name }}<small>{{ sched_label(s) }}, about {{ s.amount|usd }}</small></div><button class="btn ghost" onclick="openSheet('/sheet/schedule?id={{ s.id }}')">Edit</button></div>
+{% else %}<div class="item" style="color:var(--mute)">No pay schedule yet. Each person who gets paid can have one (weekly, every two weeks, twice a month or monthly).</div>{% endfor %}
+<div class="item" style="justify-content:flex-end"><button class="btn big" onclick="openSheet('/sheet/schedule')">+ Pay schedule</button></div></div>
+<div class="card group incomecard" style="margin-top:12px"><h3>{{ month_label }} paychecks</h3>
+ {% for i in income %}
+ <div class="item inc" onclick="openSheet('/sheet/income?id={{ i.id }}&month={{ ym }}')"><div class="box in">+</div><div class="nm x">{{ i.name }}<small>Arrives {{ i.pay_date|dow }} {{ i.pay_date|md }}{% if not i.confirmed %} &middot; expected{% endif %}</small></div><span class="amt x">{{ i.amount|usd }}</span><span class="edit x">&#8942;</span></div>
+ {% endfor %}
+ {% if not income %}<div class="item" style="color:var(--mute)">Nothing yet. You can skip this and set it up later from This Month.</div>{% endif %}
+ <div class="item" style="justify-content:flex-end"><a class="btn ghost" href="{{ url_for('pay') }}">See the whole year</a> <button class="btn ghost" onclick="openSheet('/sheet/income?month={{ ym }}')">+ One paycheck</button></div>
+</div>
+
+{% elif step == 'done' %}
+<h2>You are all set.</h2>
+<p class="lead">{{ n_bills }} monthly bills and {{ n_accts }} debts are being tracked.</p>
+<div class="card" style="padding:22px;font-size:18px;line-height:1.6">
+ Alerts and "late" start in <b>{{ start_label }}</b>. Earlier months are kept as history.<br>
+ You can redo any step later from <b>Settings, Get started</b>.
+</div>
+<form method="post" action="{{ url_for('start_finish') }}" style="margin-top:16px"><button class="btn big">Open {{ brand }}</button></form>
+{% endif %}
+
+{% if step != 'done' %}
+<div class="nav">
+ <span>{% if prev %}<a class="btn ghost big" href="{{ url_for('start', step=prev) }}">&lsaquo; Back</a>{% endif %}</span>
+ <span style="display:flex;gap:12px">
+  <form method="post" action="{{ url_for('start_finish') }}" style="margin:0" onsubmit="return confirm('Skip the rest of setup? You can run it again from Settings.')"><button class="btn ghost big">Skip setup</button></form>
+  <a class="btn big" href="{{ url_for('start', step=nxt) }}">{{ 'Start' if step == 'welcome' else 'Next' }} &rsaquo;</a>
+ </span>
+</div>
+{% endif %}
+</div>
+{% endblock %}

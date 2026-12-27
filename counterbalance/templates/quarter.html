@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_group.html" import group %}
+{% block main %}
+<div class="qtabs">
+  {% for t in tabs %}<a href="{{ url_for('quarter', yq=t.yq) }}" class="{{ 'on' if t.yq == yq }}">{{ t.label }}</a>{% endfor %}
+</div>
+<div class="mh" style="margin-top:14px">
+  {% if prev %}<a class="arrow" href="{{ url_for('quarter', yq=prev) }}">&lsaquo;</a>{% endif %}<h2>{{ label }}</h2>{% if next %}<a class="arrow" href="{{ url_for('quarter', yq=next) }}">&rsaquo;</a>{% endif %}
+  <div class="stats">
+    <div class="stat"><small>Quarter due</small><b>{{ tot.due|usd }}</b></div>
+    <div class="stat"><small>Paid</small><b>{{ tot.paid|usd }}</b></div>
+    <div class="stat"><small>Left</small><b>{{ tot.left|usd }}</b></div>
+  </div>
+</div>
+<div class="legend"><span><i style="background:var(--paid-bg);border:1px solid var(--accent)"></i>Paid</span><span><i style="background:var(--red-line)"></i>Due today or overdue</span><span><i style="background:var(--yellow-line)"></i>Due within {{ cols[0].lead }} days</span><span style="margin-left:auto">Three months side by side. Tap a box to mark paid, a name to edit.</span></div>
+<div class="qcols">
+{% for c in cols %}
+ <div class="qcol q">
+  <div class="qhead"><div><b>{{ c.name }}</b><small>{{ c.totals.paid|usd }} of {{ c.totals.due|usd }} paid</small></div>
+   <a class="btn ghost" href="{{ url_for('month', ym=c.ym) }}">Open</a><button class="btn" onclick="openSheet('/sheet/obligation?month={{ c.ym }}')">+</button></div>
+  <div class="bar" style="height:8px;margin:0 0 10px"><i style="width:{{ (c.totals.paid / c.totals.due * 100) if c.totals.due else 0 }}%"></i></div>
+  {% if not c.tracked %}<div class="banner demo" style="padding:8px 12px;font-size:13px">Plan only until {{ c.start_label }}.</div>{% endif %}
+  {% for g in c.groups %}{{ group(g, c.ym) }}{% else %}<div class="card" style="padding:16px;color:var(--mute)">Nothing planned.</div>{% endfor %}
+ </div>
+{% endfor %}
+</div>
+<div style="height:40px"></div>
+{% endblock %}

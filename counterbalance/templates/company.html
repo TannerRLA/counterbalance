@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company mode</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+.slide{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity 1.2s ease}
+.slide.on{opacity:1}
+#ui{position:fixed;inset:0;display:none}
+#ui.on{display:block}
+#exit{position:fixed;right:24px;bottom:24px;padding:18px 30px;font-size:20px;font-weight:700;border-radius:99px;border:0;background:rgba(255,255,255,.88);color:#111;display:none}
+#exit.on{display:block}
+#pad{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center}
+#pad.on{display:flex}
+#pad .in{width:min(460px,92vw)}
+#pad h2{margin:0 0 4px;font-size:28px}#pad p{margin:0 0 12px;color:#bbb}
+.dots{display:flex;gap:14px;justify-content:center;margin:12px 0 18px;min-height:26px}.dots i{width:22px;height:22px;border-radius:50%;border:3px solid #999}.dots i.f{background:#4fb39a;border-color:#4fb39a}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.keys button{padding:20px 0;font-size:30px;font-weight:700;border-radius:16px;border:1px solid #444;background:#1c2128;color:#fff}.keys button:active{background:#2f6f5e}
+.err{color:#ffb3ab;text-align:center;min-height:24px;margin-top:10px;font-weight:600}
+#empty{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:28px;color:#aaa}
+</style></head><body>
+<div id="stage"></div><div id="empty">No photos to show.</div>
+<div id="ui" onclick="showExit()"></div>
+<button id="exit" onclick="askExit(event)">{{ 'Back' if preview else 'Exit company mode' }}</button>
+<div id="pad"><div class="in"><h2>Enter your PIN</h2><p>To go back to your budget.</p><div class="dots" id="dots"></div>
+ <div class="keys">{% for k in ['1','2','3','4','5','6','7','8','9'] %}<button data-k="{{ k }}">{{ k }}</button>{% endfor %}<button data-k="x">Cancel</button><button data-k="0">0</button><button data-k="ok" style="background:#2f6f5e">Go</button></div>
+ <div class="err" id="err"></div></div></div>
+<script>
+const PREVIEW={{ 'true' if preview else 'false' }};
+let ids=[],secs=10,shuffle=true,order=[],pos=-1,cur=null,hideT;
+const stage=document.getElementById('stage');
+function mkOrder(){order=ids.slice();if(shuffle)for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}}
+function slide(id){const d=document.createElement('div');d.className='slide';d.style.backgroundImage=`url(/photo/${id}/full)`;stage.appendChild(d);return d;}
+function preload(id){return new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=`/photo/${id}/full`;});}
+async function next(){
+  if(!order.length)return;pos=(pos+1)%order.length;if(pos===0&&shuffle&&cur)mkOrder();
+  const id=order[pos];await preload(id);const d=slide(id);setTimeout(()=>{d.classList.add('on');if(cur){const o=cur;o.classList.remove('on');setTimeout(()=>o.remove(),1500);}cur=d;},60);
+}
+async function load(){
+  try{const j=await (await fetch('/company/photos.json')).json();
+    if(!PREVIEW&&!j.on){location='/';return;}
+    const changed=JSON.stringify(j.ids)!==JSON.stringify(ids)||j.shuffle!==shuffle;ids=j.ids;secs=j.seconds;shuffle=j.shuffle;
+    document.getElementById('empty').style.display=ids.length?'none':'flex';
+    if(changed){mkOrder();pos=-1;if(ids.length)next();}
+  }catch(_){}
+}
+load().then(()=>{let t=0;setInterval(()=>{t++;if(t>=secs){t=0;next();}},1000);});
+setInterval(load,60000);
+document.getElementById('ui').classList.add('on');
+function showExit(){const b=document.getElementById('exit');b.classList.add('on');clearTimeout(hideT);hideT=setTimeout(()=>b.classList.remove('on'),5000);}
+function askExit(e){e.stopPropagation();if(PREVIEW){location='/photos';return;}document.getElementById('pad').classList.add('on');v='';draw();}
+let v='';const dots=document.getElementById('dots'),err=document.getElementById('err');
+function draw(){dots.innerHTML=Array.from({length:Math.max(4,v.length)},(_,i)=>`<i class="${i<v.length?'f':''}"></i>`).join('');}
+document.querySelectorAll('.keys button').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;err.textContent='';
+  if(k==='x'){document.getElementById('pad').classList.remove('on');return;}
+  if(k==='ok'){const fd=new FormData();fd.append('pin',v);const r=await fetch('/company/exit',{method:'POST',body:fd});const j=await r.json();
+    if(j.ok){location='/';}else{err.textContent=j.error;v='';draw();}return;}
+  if(v.length<8)v+=k;draw();});
+</script></body></html>

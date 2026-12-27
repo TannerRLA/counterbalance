@@ -1,0 +1,12 @@
+<h3>{{ 'Edit recurring bill' if t else 'Add a recurring bill' }}</h3>
+<div class="sub2">Appears automatically every month.</div>
+<form data-action="/templates" data-msg="Saved">
+{% if t %}<input type="hidden" name="id" value="{{ t.id }}">{% endif %}
+<div class="fld"><label>Name</label><input name="name" value="{{ t.name if t }}" required></div>
+<div class="two"><div class="fld"><label>Amount</label><input name="amount" inputmode="decimal" value="{{ '%g' % (t.amount/100) if t }}" required></div>
+<div class="fld"><label>Due day of month</label><select name="due_day">{% for d in range(1,32) %}<option value="{{ d }}" {{ 'selected' if (t.due_day if t else 15)==d }}>{{ d|ord }}</option>{% endfor %}</select></div></div>
+<div class="fld"><label>Paid from which payday (day of month)</label><select name="pay_day">{% for d in range(1,32) %}<option value="{{ d }}" {{ 'selected' if (t.pay_day or t.due_day if t else 15)==d }}>{{ d|ord }}</option>{% endfor %}</select></div>
+<div class="effect">Takes effect from <b>{{ nextm }}</b>. This month already has its bills, so edit those on This Month if they changed.</div>
+<div class="acts">{% if t %}<button type="button" class="btn danger big" onclick="post('/templates/{{ t.id }}/delete','','Recurring bill removed')">Remove</button>{% endif %}
+<button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button><button class="btn big">Save</button></div>
+</form>

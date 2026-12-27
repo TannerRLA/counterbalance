@@ -1,0 +1,26 @@
+{% set pay = i.pay_date if i else (ym ~ '-15') %}
+<h3>{{ ('Update pay for ' ~ (i.pay_date|md)) if confirm and i else ('Edit paycheck' if i else 'Add a paycheck') }}</h3>
+<div class="sub2">{% if confirm and i %}Expected <b>{{ i.amount|usd }}</b>. Type what you will actually take home (after taxes and 401k).{% elif i and not i.confirmed %}This is an expected amount from your pay schedule. Saving confirms it.{% elif i %}Changes apply to this paycheck unless you choose otherwise below.{% else %}One paycheck: the day it arrives and about how much. For regular pay, <a href="#" onclick="openSheet('/sheet/schedule');return false" style="color:var(--accent)">set up a pay schedule</a> instead.{% endif %}</div>
+<form data-action="{{ '/income/' ~ i.id if i else '/income' }}" data-msg="{{ 'Pay updated' if i else 'Added' }}">
+<input type="hidden" name="month" value="{{ ym }}">
+<div class="fld"><label>Where is it from?</label><input name="name" value="{{ i.name if i else 'Paycheck' }}" required placeholder="e.g. Paycheck, Side job" autocomplete="off"></div>
+<div class="two">
+ <div class="fld"><label>{{ 'Amount you will receive' if i else 'Expected amount' }}</label><input name="amount" inputmode="decimal" value="{{ '%g' % (i.amount/100) if i }}" required placeholder="$0" {{ 'autofocus' if confirm }}></div>
+ <div class="fld"><label>Payday (when it arrives)</label><input type="date" name="pay_date" value="{{ pay }}" required></div>
+</div>
+{% if issched %}<div class="fld"><label>Pay schedule</label><select name="future">
+ <option value="">Change this paycheck only</option>
+ <option value="sched">Use this amount for the later paychecks I have not confirmed yet</option></select></div>
+{% elif isrep %}<div class="fld"><label>Repeating</label><select name="future" onchange="document.getElementById('allwarn').style.display = this.value === 'all' ? 'block' : 'none'">
+ <option value="">Change this month only</option>
+ <option value="1">Change this month and later months not opened yet</option>
+ <option value="all">Change this month and ALL later months, including ones already filled in</option></select></div>
+<div class="effect" id="allwarn" style="display:none"><b>Careful.</b> Any later month where you typed a different amount for this income will be changed to this one.</div>{% endif %}
+<div class="fld"><label>Note (optional)</label><input name="note" value="{{ i.note if i }}" placeholder="e.g. includes overtime"></div>
+<div class="effect">Saving updates <b>what is left after bills</b> on This Month and the <b>payoff projection</b>.</div>
+<div class="acts">
+ {% if i %}<button type="button" class="btn danger big" onclick="askRemoveIncome({{ i.id }}, {{ 'true' if isrep else 'false' }}, {{ i.name|tojson|forceescape }}, {{ i.amount }})">{{ 'Skip this paycheck' if issched else 'Remove' }}</button>{% endif %}
+ <button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button>
+ <button class="btn big">{{ 'Confirm' if confirm else 'Save' }}</button>
+</div>
+</form>

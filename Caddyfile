@@ -1,0 +1,8 @@
+{
+	auto_https disable_redirects
+}
+
+https://{$CB_HOST:localhost}:8443 {
+	tls internal
+	reverse_proxy counterbalance:8080
+}

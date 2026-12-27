@@ -1,0 +1,36 @@
+<style>.net{display:flex;align-items:center;gap:14px;padding:16px 20px;border-top:1px solid var(--line);cursor:pointer;font-size:19px}.net:hover{background:var(--bg)}.net b{flex:1}
+.bars{letter-spacing:2px;color:var(--accent)}.wifi-wrap{max-width:720px}</style>
+<div class="wifi-wrap">
+{% if setup %}<h1>Connect to your home Wi-Fi</h1><p class="lead">You are connected to the CounterBalance box directly. Pick your home Wi-Fi so it can join it.</p>
+{% else %}<div class="topbar2"><a class="back" href="{{ url_for('settings') }}">&lsaquo; Settings</a><h2 class="t" style="margin:0">Wi-Fi</h2></div>
+<p class="note" style="margin:0 0 12px">Currently connected to <b>{{ st.ssid or 'no network' }}</b>{% if st.ip %} ({{ st.ip }}){% endif %}. Changing networks makes this tablet lose contact for about half a minute.</p>{% endif %}
+<div class="card" style="margin-bottom:16px"><div style="display:flex;padding:14px 20px"><b style="flex:1">Wi-Fi networks nearby</b><button class="btn ghost" id="rescan" type="button">Search again</button></div><div id="nets"><div class="net" style="color:var(--mute)">Searching...</div></div></div>
+<form id="wf" class="card" style="padding:18px 20px">
+ <div class="fld" style="margin-top:0"><label>Network name</label><input name="ssid" id="ssid" required maxlength="32" autocomplete="off"></div>
+ <div class="fld"><label>Wi-Fi password</label><input name="password" id="pw" type="password" autocomplete="off" maxlength="63"></div>
+ <label style="display:flex;gap:10px;align-items:center;margin:6px 0 4px;color:var(--mute)"><input type="checkbox" id="show" style="width:26px;height:26px"> Show the password</label>
+ <label style="display:flex;gap:10px;align-items:center;margin:6px 0 14px;color:var(--mute)"><input type="checkbox" name="hidden" value="1" style="width:26px;height:26px"> This is a hidden network</label>
+ <div class="err" id="werr" style="display:none"></div>
+ <div id="wmsg" class="effect" style="display:none"></div>
+ <div class="acts"><button class="btn big" id="wjoin">Connect</button></div>
+</form>
+{% if not setup %}<div class="effect" style="margin-top:16px">Setup hotspot (appears only when the box cannot find its Wi-Fi): <b>{{ hotspot.ssid }}</b>, password <b>{{ hotspot.password }}</b>. Write this down somewhere safe.</div>{% endif %}
+</div>
+<script>
+const $$=s=>document.querySelector(s);
+async function scan(){ $$('#nets').innerHTML='<div class="net" style="color:var(--mute)">Searching...</div>';
+ try{const j=await (await fetch('/wifi/scan')).json();
+  $$('#nets').innerHTML=j.networks.length?j.networks.map(n=>`<div class="net" data-s="${n.ssid.replace(/"/g,'&quot;')}"><b>${n.ssid.replace(/</g,'&lt;')}</b><span class="bars">${n.signal>66?'||||':n.signal>33?'|||':'||'}</span><span>${n.secure?'password':'open'}</span></div>`).join(''):'<div class="net" style="color:var(--mute)">No networks found. Type the name below.</div>';
+  document.querySelectorAll('.net[data-s]').forEach(e=>e.onclick=()=>{$$('#ssid').value=e.dataset.s;$$('#pw').focus();});
+ }catch(e){$$('#nets').innerHTML='<div class="net" style="color:var(--mute)">Could not search. Type the name below.</div>';}}
+$$('#rescan').onclick=scan; scan();
+$$('#show').onchange=e=>$$('#pw').type=e.target.checked?'text':'password';
+$$('#wf').addEventListener('submit',async e=>{e.preventDefault();const err=$$('#werr'),msg=$$('#wmsg');err.style.display='none';
+ const r=await fetch('/wifi/join',{method:'POST',body:new FormData(e.target)});const j=await r.json();
+ if(!j.ok){err.textContent=j.error;err.style.display='block';return;}
+ $$('#wjoin').disabled=true;msg.style.display='block';msg.innerHTML='<b>Connecting...</b> This takes up to a minute. This window will close by itself, and that is normal.<br><b>Then:</b> 1. On this tablet, open Wi-Fi settings and join your home Wi-Fi (it may already have). 2. Tap the <b>CounterBalance</b> icon on the home screen.';
+ let lost=0;const t=setInterval(async()=>{try{const s=await (await fetch('/wifi/result')).json();lost=0;
+   if(s.state==='failed'){clearInterval(t);$$('#wjoin').disabled=false;msg.style.display='none';err.textContent=s.message+' Nothing was changed.';err.style.display='block';}
+   if(s.state==='ok'){clearInterval(t);msg.innerHTML='<b>Connected.</b> Reload this page in a moment.';}
+  }catch(_){lost++;if(lost>=4){clearInterval(t);msg.innerHTML='<b>The box has switched to your Wi-Fi.</b><br>1. On this tablet, open Wi-Fi settings and join your home Wi-Fi.<br>2. Tap the <b>CounterBalance</b> icon on the home screen.<br>3. If you have not yet chosen a PIN, the app will ask you to.';}}},2500);});
+</script>

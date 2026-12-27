@@ -1,0 +1,76 @@
+{% macro dayopts(sel) %}<option value="">Choose a day</option>{% for d in range(1, 31) %}<option value="{{ d }}" {{ 'selected' if sel == d }}>{{ d|ord }}</option>{% endfor %}<option value="31" {{ 'selected' if sel == 31 }}>Last day of the month</option>{% endmacro %}
+{% set mode = 'weekday' if s and s.weekday is not none else ('date' if s and s.freq == 'monthly' else '') %}
+<h3>{{ 'Edit pay schedule' if s else 'Set up a pay schedule' }}</h3>
+<div class="sub2">Tell us how you are paid and about how much. We fill in every payday for the year as <b>expected</b>, and remind you a few days before each one to type the real amount.</div>
+<form data-action="{{ '/schedules/' ~ s.id if s else '/schedules' }}" data-msg="{{ 'Schedule saved' if s else 'Pay schedule added, a year of paydays is ready' }}" id="schedform">
+<div class="fld"><label>Whose pay?</label><input name="name" value="{{ s.name if s }}" required placeholder="e.g. Sam's paycheck" autocomplete="off"></div>
+<div class="fld"><label>How often are you paid?</label>
+ <select name="freq" id="sf" required>
+  <option value="">Choose how often&hellip;</option>
+  {% for k, v in freqs.items() %}<option value="{{ k }}" {{ 'selected' if s and s.freq == k }}>{{ v }}</option>{% endfor %}
+ </select></div>
+
+<div id="g_week" style="display:none">
+ <div class="fld"><label>Your next payday</label><input type="date" name="anchor" id="sa" value="{{ s.anchor if s and s.freq in ('weekly','biweekly') }}"></div>
+ <div class="effect" id="weeknote">Pick a date. The weekday of that date, and the rhythm you chose, set every payday for the year.</div>
+</div>
+
+<div id="g_month" style="display:none">
+ <div class="fld"><label>How do you know when payday is?</label>
+  <select name="mode" id="smode"><option value="">Choose&hellip;</option>
+   <option value="date" {{ 'selected' if mode == 'date' }}>A date each month (like the 15th)</option>
+   <option value="weekday" {{ 'selected' if mode == 'weekday' }}>A weekday each month (like the last Friday)</option></select></div>
+ <div class="fld" id="m_date" style="display:none"><label>Payday each month</label><select name="day1" id="sd1m">{{ dayopts(s.day1 if s and s.freq == 'monthly' else none) }}</select></div>
+ <div class="two" id="m_weekday" style="display:none">
+  <div class="fld"><label>Which one?</label><select name="nth" id="snth"><option value="">Choose&hellip;</option>{% for k, v in nths.items() %}<option value="{{ k }}" {{ 'selected' if s and s.nth == k }}>{{ v|capitalize }}</option>{% endfor %}</select></div>
+  <div class="fld"><label>Which day?</label><select name="weekday" id="swd"><option value="">Choose&hellip;</option>{% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if s and s.weekday == loop.index0 }}>{{ d }}</option>{% endfor %}</select></div>
+ </div>
+</div>
+
+<div class="two" id="g_semi" style="display:none">
+ <div class="fld"><label>First payday</label><select name="day1" id="sd1s">{{ dayopts(s.day1 if s and s.freq == 'semimonthly' else none) }}</select></div>
+ <div class="fld"><label>Second payday</label><select name="day2" id="sd2">{{ dayopts(s.day2 if s and s.freq == 'semimonthly' else none) }}</select></div>
+</div>
+
+<div class="fld" id="g_wk" style="display:none"><label>If that date lands on a weekend</label>
+ <select name="weekend" id="sw">{% for k, v in [('before', 'I am paid the Friday before'), ('after', 'I am paid the Monday after'), ('same', 'I am paid on that day anyway')] %}<option value="{{ k }}" {{ 'selected' if (s.weekend if s else 'before') == k }}>{{ v }}</option>{% endfor %}</select></div>
+
+<div class="fld"><label>About how much (take-home)?</label><input name="amount" inputmode="decimal" value="{{ '%g' % (s.amount/100) if s }}" required placeholder="$0"></div>
+<div class="effect" id="prev">Next paydays will show here once you have filled in the schedule.</div>
+<div class="effect">Pay rules differ by employer and state, so check any date that looks wrong. You can move, change or skip any single paycheck afterwards. Amounts are only <b>expected</b> until you confirm them.{% if s %} Saving re-plans the paychecks you have not confirmed yet; confirmed ones are kept.{% endif %}</div>
+<div class="acts">
+ {% if s %}<button type="button" class="btn danger big" onclick="askRemoveSchedule({{ s.id }}, {{ s.name|tojson|forceescape }})">Remove schedule</button>{% endif %}
+ <button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button><button class="btn big">Save</button>
+</div>
+</form>
+<script>
+(function(){
+ const $=id=>document.getElementById(id), show=(id,on)=>{$(id).style.display=on?'':'none'};
+ const need=(ids,on)=>ids.forEach(i=>{$(i).required=on});
+ const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ function ui(){
+  const f=$('sf').value, wk=(f==='weekly'||f==='biweekly'), mo=(f==='monthly'), se=(f==='semimonthly'), mode=$('smode').value;
+  show('g_week',wk); show('g_month',mo); show('g_semi',se);
+  show('m_date',mo&&mode==='date'); show('m_weekday',mo&&mode==='weekday');
+  show('g_wk',se||(mo&&mode==='date'));
+  need(['sa'],wk); need(['smode'],mo); need(['sd1m'],mo&&mode==='date'); need(['snth','swd'],mo&&mode==='weekday'); need(['sd1s','sd2'],se);
+  // only the visible day pickers submit a value under the shared names
+  $('sd1m').disabled=!(mo&&mode==='date'); $('sd1s').disabled=!se; $('sd2').disabled=!se; $('snth').disabled=!(mo&&mode==='weekday'); $('swd').disabled=!(mo&&mode==='weekday'); $('sa').disabled=!wk;
+  if(wk&&$('sa').value){const d=DAYS[new Date($('sa').value+'T12:00:00').getDay()];$('weeknote').innerHTML='That is a <b>'+d+'</b>, so you are paid '+(f==='weekly'?'every '+d:'every other '+d)+', and every payday for the year is filled in from it.'}
+  else if(wk){$('weeknote').textContent='Pick a date. The weekday of that date, and the rhythm you chose, set every payday for the year.'}
+  prev();
+ }
+ let seq=0;
+ async function prev(){
+  const my=++seq, f=$('sf').value, q=new URLSearchParams({freq:f,weekend:$('sw').value,mode:$('smode').value});
+  if(f==='weekly'||f==='biweekly') q.set('anchor',$('sa').value);
+  if(f==='monthly'){q.set('day1',$('sd1m').value);q.set('nth',$('snth').value);q.set('weekday',$('swd').value)}
+  if(f==='semimonthly'){q.set('day1',$('sd1s').value);q.set('day2',$('sd2').value)}
+  try{const j=await (await fetch('/api/schedule/preview?'+q)).json();
+   if(my!==seq)return;      // a newer change already asked; ignore this stale answer
+   $('prev').innerHTML=j.dates.length?'<b>Next paydays:</b> '+j.dates.join(' &middot; '):'Next paydays will show here once you have filled in the schedule.'}catch(e){}
+ }
+ ['sf','sa','smode','sd1m','snth','swd','sd1s','sd2','sw'].forEach(i=>$(i).addEventListener('change',ui));
+ ui();
+})();
+</script>

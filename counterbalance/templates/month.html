@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_group.html" import group %}
+{% block main %}
+<div class="mh">
+  <a class="arrow" href="{{ url_for('month', ym=prev) }}">&lsaquo;</a><h2>{{ label }}</h2><a class="arrow" href="{{ url_for('month', ym=next) }}">&rsaquo;</a>
+  <div class="stats">
+    {% if income_total %}<div class="stat"><small>Income</small><b>{{ income_total|usd }}</b></div>{% endif %}
+    <div class="stat"><small>Due</small><b>{{ totals.due|usd }}</b></div>
+    <div class="stat"><small>Paid</small><b>{{ totals.paid|usd }}</b></div>
+    <div class="stat"><small>Left</small><b>{{ totals.left|usd }}</b></div>
+    {% if income_total %}<div class="stat {{ 'neg' if income_total < totals.due }}"><small>After bills</small><b>{{ (income_total - totals.due)|usds }}</b></div>{% endif %}
+  </div>
+</div>
+<div class="bar"><i style="width:{{ (totals.paid / totals.due * 100) if totals.due else 0 }}%"></i></div>
+<div id="banners">
+{% if not onboarded %}<div class="banner yellow"><span class="dot"></span>Setup is not finished. <a href="{{ url_for('start') }}" style="color:inherit;text-decoration:underline">Get started</a></div>{% endif %}
+{% if not tracked %}<div class="banner demo"><span class="dot"></span>Tracking starts in {{ start_label }}. Bills in this month are the plan only, so nothing is flagged late and no alerts sound. You can still check things off.</div>{% endif %}
+{% if overdue %}<div class="banner red"><span class="dot"></span>OVERDUE ({{ overdue|length }}): {% for o in overdue[:3] %}{{ o.name }} {{ o.planned_amount|usd }} (due {{ o.due_date|md }}){% if not loop.last %} &nbsp;&middot;&nbsp; {% endif %}{% endfor %}{% if overdue|length > 3 %} &nbsp;&middot;&nbsp; and {{ overdue|length - 3 }} more, {{ overdue|sum(attribute='planned_amount')|usd }} total{% endif %}</div>{% endif %}
+{% if soon %}<div class="banner yellow"><span class="dot"></span>COMING UP: {{ soon|length }} payment{{ 's' if soon|length > 1 }} within {{ lead }} days, {{ soon|sum(attribute='planned_amount')|usd }} total</div>{% endif %}
+</div>
+<div class="legend">
+  <span><i style="background:var(--red-line)"></i>Due today or overdue</span>
+  <span><i style="background:var(--yellow-line)"></i>Due within {{ lead }} days</span>
+  <span><i style="background:var(--accent)"></i>Paid</span>
+  <span style="margin-left:auto">Tap the box to mark paid. Tap the name to edit or remove. Items sit under the payday they are paid from.</span>
+</div>
+{% if not left and not right %}<div class="card" style="padding:28px">Nothing planned for this month yet. Use <b>+ Add payment</b>.</div>{% endif %}
+<div class="card incomecard">
+ <h3>Income<span>{{ income_total|usd if income_total else '' }}</span></h3>
+ {% for i in income %}
+ <div class="item inc" onclick="openSheet('/sheet/income?id={{ i.id }}&month={{ ym }}')">
+  <div class="box in">+</div>
+  <div class="nm x">{{ i.name }}<small>Arrives {{ i.pay_date|dow }} {{ i.pay_date|md }}{% if not i.confirmed %} &middot; <b style="color:var(--yellow-ink)">expected, not confirmed</b>{% endif %}{% if i.note %} &middot; {{ i.note }}{% endif %}</small></div>
+  <span class="amt x">{{ i.amount|usd }}</span><span class="edit x">&#8942;</span>
+ </div>
+ {% endfor %}
+ {% if not income %}<div class="item" style="color:var(--mute)">No income entered for this month. Add a paycheck, or set up a pay schedule for the whole year, and this page will show what is left after bills.</div>{% endif %}
+ <div class="item" style="justify-content:flex-end;padding-right:230px;flex-wrap:wrap"><a class="btn ghost" href="{{ url_for('pay') }}">All paydays this year</a> <button class="btn ghost" onclick="openSheet('/sheet/schedule')">Pay schedule</button> <button class="btn ghost" onclick="openSheet('/sheet/income?month={{ ym }}')">+ Add paycheck</button></div>
+</div>
+<div class="cols"><div>{% for g in left %}{{ group(g, ym) }}{% endfor %}</div><div>{% for g in right %}{{ group(g, ym) }}{% endfor %}</div></div>
+<div style="height:90px"></div>
+{% endblock %}
+{% block fab %}<button class="fab" onclick="openSheet('/sheet/obligation?month={{ ym }}')">+ Add payment</button>{% endblock %}

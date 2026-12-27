@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<h2 class="t">Settings</h2>
+<div class="cols">
+ <div class="card set">
+  <div class="item" style="border-top:0"><div class="nm">Sound alerts<small>Plays when a bill turns yellow or red</small></div><div class="toggle {{ '' if s.sound_on=='1' else 'off' }} x" onclick="setting('sound_on','{{ '0' if s.sound_on=='1' else '1' }}')"></div></div>
+  <div class="item"><div class="nm">Warn me this many days before due<small>Yellow banner starts here</small></div><div class="stepper"><button onclick="setting('alert_lead_days','{{ [0, s.alert_lead_days|int - 1]|max }}')">&minus;</button><b>{{ s.alert_lead_days }}</b><button onclick="setting('alert_lead_days','{{ [14, s.alert_lead_days|int + 1]|min }}')">+</button></div></div>
+  <div class="item"><div class="nm">Repeat red alert every<small>Until the bill is marked paid</small></div>
+   <select onchange="setting('repeat_minutes',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for m in [10,15,30,60,120] %}<option value="{{ m }}" {{ 'selected' if s.repeat_minutes|int==m }}>{{ m }} min</option>{% endfor %}</select></div>
+  <div class="item"><div class="nm">Quiet hours<small>No sound during this window</small></div>
+   <input type="time" value="{{ s.quiet_start }}" onchange="setting('quiet_start',this.value)" style="font-size:16px;padding:8px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)"> &nbsp;to&nbsp;
+   <input type="time" value="{{ s.quiet_end }}" onchange="setting('quiet_end',this.value)" style="font-size:16px;padding:8px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)"></div>
+  <div class="item"><div class="nm">Start tracking in<small>Earlier months show the plan only. No late flags or alerts for them.</small></div>
+   <select onchange="setting('tracking_start',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for v,l in month_opts %}<option value="{{ v }}" {{ 'selected' if s.tracking_start==v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="item"><div class="nm">Test the sounds<small>Yellow chime and red alarm</small></div><button class="btn" onclick="SOUNDS.yellow()">Yellow</button><button class="btn danger" onclick="SOUNDS.red()">Red</button></div>
+ </div>
+ <div class="card set">
+  <div class="item" style="border-top:0"><div class="nm">Get started<small>Check bills, debts, past payments and balances step by step</small></div><a class="btn" href="{{ url_for('start') }}">Open</a></div>
+  <div class="item"><div class="nm">Paydays and pay schedule<small>Your pay schedule and every payday this year</small></div><a class="btn" href="{{ url_for('pay') }}">Open</a></div>
+  <div class="item"><div class="nm">Recurring bills<small>{{ n_tpl }} bills appear automatically each month</small></div><a class="btn" href="{{ url_for('recurring') }}">Edit</a></div>
+  <div class="item"><div class="nm">App PIN<small>Asked on a new tablet, or after 30 days</small></div><button class="btn ghost" onclick="openSheet('/sheet/pin')">Change</button><a class="btn ghost" href="/lock">Lock now</a></div>
+{% if appliance %}  <div class="item"><div class="nm">Wi-Fi<small>{% if wst.connected %}Connected to {{ wst.ssid }}{% else %}Not connected{% endif %}</small></div><a class="btn" href="{{ url_for('wifi_page') }}">Change</a></div>{% endif %}
+  <div class="item"><div class="nm">Download a backup<small>Saves all history to this tablet</small></div><a class="btn" href="{{ url_for('backup') }}">Download</a></div>
+  <div class="item"><div class="nm">Company mode<small>Shows your photos instead of the budget. {{ n_photos }} photo{{ '' if n_photos == 1 else 's' }} added.</small></div><a class="btn" href="{{ url_for('photos_page') }}">Photos</a></div>
+  <div class="item"><div class="nm">Seconds per photo<small>How long each picture stays up</small></div>
+   <select onchange="setting('company_seconds',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for m in [5,10,15,30,60] %}<option value="{{ m }}" {{ 'selected' if s.company_seconds|int==m }}>{{ m }} sec</option>{% endfor %}</select></div>
+  <div class="item"><div class="nm">Shuffle the photos<small>Off plays them oldest to newest</small></div><div class="toggle {{ '' if s.company_shuffle=='1' else 'off' }} x" onclick="setting('company_shuffle','{{ '0' if s.company_shuffle=='1' else '1' }}')"></div></div>
+{% if appliance %}  <div class="item"><div class="nm">Support access<small>Lets the person who set this up fix problems remotely. You control this.</small></div><div class="toggle {{ '' if s.support_access=='1' else 'off' }} x" onclick="setting('support_access','{{ '0' if s.support_access=='1' else '1' }}')"></div></div>{% endif %}
+  <div class="item"><div class="nm">About<small>{{ brand }} 0.1</small></div></div>
+ </div>
+</div>
+{% endblock %}

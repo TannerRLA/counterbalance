@@ -1,0 +1,19 @@
+<h3>{{ a.name if a else 'Add an account' }}</h3>
+<div class="sub2">{{ 'Update the balance after each statement. Everything recalculates.' if a else 'A card, store card, Affirm loan, or any debt you want tracked.' }}</div>
+<form data-action="{{ '/accounts/' ~ a.id if a else '/accounts' }}" data-msg="{{ 'Account updated' if a else 'Account added' }}">
+{% if not a %}<div class="fld"><label>Name</label><input name="name" required placeholder="e.g. Target Card"></div>{% endif %}
+<div class="two">
+ <div class="fld"><label>Current balance</label><input name="balance" inputmode="decimal" value="{{ '%g' % (a.balance/100) if a }}" required></div>
+ <div class="fld"><label>Credit limit (blank for loans)</label><input name="limit" inputmode="decimal" value="{{ '%g' % (a.credit_limit/100) if a and a.credit_limit }}"></div>
+</div>
+<div class="two">
+ <div class="fld"><label>APR %</label><input name="apr" inputmode="decimal" value="{{ '%.2f' % (a.apr*100) if a and a.apr }}"></div>
+ <div class="fld"><label>Monthly payment</label><input name="payment" inputmode="decimal" value="{{ '%g' % (a.payment/100) if a }}"></div>
+</div>
+{% if not a %}<div class="fld"><label>Add this month's payment?</label><select name="add_payment"><option value="1">Yes, add it to this month</option><option value="0">No</option></select></div>{% endif %}
+{% if hist %}<div class="effect"><b>Balance history</b><br>{% for h in hist %}{{ h.as_of|md }}: {{ h.balance|usd }} <span style="opacity:.6">({{ h.source }})</span>{{ ' &middot; '|safe if not loop.last }}{% endfor %}</div>{% else %}<div class="effect">Saving updates <b>Balances</b>, <b>cards over limit</b> and the <b>payoff projection</b>.</div>{% endif %}
+<div class="acts">
+ {% if a %}<button type="button" class="btn danger big" onclick="askRemoveAccount({{ a.id }}, {{ a.name|tojson|forceescape }})">Remove account</button>{% endif %}
+ <button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button><button class="btn big">Save</button>
+</div>
+</form>

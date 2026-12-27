@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block main %}
+<h2 class="t">Payoff projection</h2>
+<div class="row" style="gap:24px;flex-wrap:wrap;margin-bottom:6px">
+ <div class="seg">{% for k,l in [('planned','As planned'),('avalanche','Avalanche'),('snowball','Snowball')] %}<a href="?s={{ k }}&x={{ extra }}" class="{{ 'on' if strat==k }}">{{ l }}</a>{% endfor %}</div>
+ <div class="stepper">Monthly toward debt: <b>{{ budget|usd }} / mo</b>
+  <a class="btn ghost" href="?s={{ strat }}&x={{ extra - 250 }}">&minus;</a><a class="btn ghost" href="?s={{ strat }}&x={{ extra + 250 }}">+</a></div>
+</div>
+<div class="headline">
+ <div class="card"><small>Debt-free</small><b>{{ done if r.paid_off else '10+ years' }}</b></div>
+ <div class="card"><small>Total interest</small><b>{{ r.total_interest|usd0 }}</b></div>
+ <div class="card"><small>Months to go</small><b>{{ r.months }}</b></div>
+</div>
+<div class="cols">
+ <div class="card chartbox"><h4>Remaining debt by month</h4><svg viewBox="0 0 620 300" width="100%">{{ chart|safe }}</svg></div>
+ <div class="card" style="padding:6px 0"><table><tr><th>Account</th><th class="n">Paid off</th><th class="n">Interest</th></tr>
+ {% for a in payoff %}<tr><td>{{ a.name }}</td><td class="n">{{ a.when }}</td><td class="n">{{ a.interest|usd0 }}</td></tr>{% endfor %}</table></div>
+</div>
+{% if afford %}
+<div class="card" style="padding:16px 20px;margin-top:14px">
+ <b>Can you afford this plan?</b>
+ <p style="margin:6px 0 0">This month's income is {{ afford.income|usd }}. Bills that are not debts take {{ afford.fixed|usd }}, which leaves <b>{{ afford.spare|usd }}</b> for debts.
+ {% if afford.gap >= 0 %}This plan pays {{ budget|usd }} toward debts, so it fits{% if afford.more %}, with up to <b>{{ afford.more|int }}</b> dollars a month more available. <a href="?s={{ strat }}&x={{ afford.more|int }}">Try paying the full amount</a>{% endif %}.
+ {% else %}This plan pays {{ budget|usd }} toward debts, which is <b class="neg">{{ (-afford.gap)|usd }} more than you have left</b>. Lower the monthly amount with the minus button.{% endif %}</p>
+</div>
+{% else %}
+<div class="card" style="padding:16px 20px;margin-top:14px;color:var(--mute)">Add your income on <a href="{{ url_for('month', ym=month0) }}">This Month</a> and this page will check whether the plan is affordable.</div>
+{% endif %}
+<p class="note">Starts from your latest balances and APRs. The base budget is this month's debt payments ({{ base|usd }}).</p>
+{% endblock %}

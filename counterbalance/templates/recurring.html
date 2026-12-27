@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="topbar2"><a class="back" href="{{ url_for('settings') }}">&lsaquo; Settings</a><h2 class="t" style="margin:0">Recurring bills</h2><span class="spacer"></span><button class="btn big" onclick="openSheet('/sheet/template')">+ Add recurring bill</button></div>
+<p class="note" style="margin:0 0 12px">These appear automatically every month. Changes here start next month. To change only this month, edit it on This Month instead.</p>
+<div class="card"><table>
+<tr><th>Bill</th><th class="n">Amount</th><th>Due on</th><th>Paid from payday</th><th>Active</th><th></th></tr>
+{% for t in tpls %}<tr><td><b>{{ t.name }}</b></td><td class="n">{{ t.amount|usd }}</td><td>{{ t.due_day|ord }}</td><td>{{ (t.pay_day or t.due_day)|ord }}</td>
+<td><div class="toggle {{ '' if t.active else 'off' }} x" style="width:54px;height:30px" onclick="post('/templates/{{ t.id }}/toggle','','{{ t.name|e }} {{ 'will no longer' if t.active else 'will' }} appear each month')"></div></td>
+<td class="n"><button class="btn ghost" onclick="openSheet('/sheet/template?id={{ t.id }}')">Edit</button></td></tr>{% endfor %}
+<tr><td><b>Total per month</b></td><td class="n"><b>{{ total|usd }}</b></td><td colspan="4"></td></tr>
+</table></div>
+{% endblock %}

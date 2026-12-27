@@ -1,0 +1,23 @@
+{% set pay = o.pay_date if o else (ym ~ '-28') %}
+<h3>{{ 'Edit payment' if o else 'Add a payment' }}</h3>
+<div class="sub2">{{ 'Changes apply to this month only.' if o else 'Pick a name from your accounts or type a new one.' }}</div>
+<form data-action="{{ '/obligations/' ~ o.id if o else '/obligations' }}" data-msg="{{ 'Saved' if o else 'Added' }}">
+<input type="hidden" name="month" value="{{ ym }}">
+<div class="fld"><label>What is it?</label><input name="name" list="names" value="{{ o.name if o }}" required placeholder="e.g. Amex CC, Dentist" autocomplete="off"><datalist id="names">{% for a in accounts %}<option>{{ a.name }}</option>{% endfor %}</datalist></div>
+<div class="two">
+ <div class="fld"><label>Amount</label><input name="amount" inputmode="decimal" value="{{ '%g' % (o.planned_amount/100) if o }}" required placeholder="$0"></div>
+ <div class="fld"><label>Type</label><select name="kind"><option value="debt" {{ 'selected' if o and o.kind=='debt' }}>Debt payment</option><option value="bill" {{ 'selected' if o and o.kind=='bill' }}>Bill</option><option value="other" {{ 'selected' if o and o.kind=='other' }}>One-off</option></select></div>
+</div>
+<div class="two">
+ <div class="fld"><label>Due date (when it is actually due)</label><input type="date" name="due_date" value="{{ o.due_date if o else pay }}" required></div>
+ <div class="fld"><label>Pay it on (payday)</label><input type="date" name="pay_date" value="{{ pay }}" required></div>
+</div>
+{% if not o %}<div class="fld"><label>Repeat</label><select name="repeat"><option value="">This month only</option><option value="monthly">Every month</option></select></div>{% endif %}
+<div class="fld"><label>Note (optional)</label><input name="note" value="{{ o.note if o }}" placeholder="e.g. paid by phone"></div>
+<div class="effect">Saving updates the <b>month totals</b>, the <b>alert banners</b> and the <b>payoff projection</b>.</div>
+<div class="acts">
+ {% if o %}<button type="button" class="btn danger big" onclick="askRemove({{ o.id }}, {{ 'true' if isrep else 'false' }}, {{ o.name|tojson|forceescape }}, {{ o.planned_amount }})">Remove</button>{% endif %}
+ <button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button>
+ <button class="btn big">Save</button>
+</div>
+</form>

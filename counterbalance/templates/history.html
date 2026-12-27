@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block main %}
+<h2 class="t">History</h2>
+<div class="row" style="gap:16px;flex-wrap:wrap;margin-bottom:16px">
+ <div class="seg">
+  <a href="?kind=all{{ '&account=%d' % acct if acct }}" class="{{ 'on' if kind=='all' }}">All</a>
+  <a href="?kind=bill{{ '&account=%d' % acct if acct }}" class="{{ 'on' if kind=='bill' }}">Bills</a>
+  <a href="?kind=debt{{ '&account=%d' % acct if acct }}" class="{{ 'on' if kind=='debt' }}">Debt payments</a>
+ </div>
+ <form method="get"><input type="hidden" name="kind" value="{{ kind }}"><select name="account" onchange="this.form.submit()" style="font-size:16px;padding:12px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line)">
+  <option value="">All accounts</option>{% for a in accts %}<option value="{{ a.id }}" {{ 'selected' if acct==a.id }}>{{ a.name }}</option>{% endfor %}</select></form>
+</div>
+<div class="cols">
+ <div class="card chartbox"><h4>Planned (gray) vs paid (green), last {{ months|length }} months</h4><svg viewBox="0 0 560 300" width="100%">{{ chart|safe }}</svg></div>
+ <div class="card" style="padding:6px 0"><table>
+  <tr><th>Month</th><th class="n">Planned</th><th class="n">Paid</th><th class="n">On time</th><th class="n">Late</th></tr>
+  {% for m in months|reverse %}{% set y = m.month[:4]|int %}{% set mo = m.month[5:]|int %}<tr><td>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][mo-1] }} {{ y }}</td><td class="n">{{ m.planned|usd }}</td>
+   {% if m.tracked %}<td class="n">{{ m.paid|usd }}</td><td class="n">{{ m.ontime }}</td><td class="n">{{ m.late }}{% if m.overdue %} <span class="pill over">{{ m.overdue }} open</span>{% endif %}</td>
+   {% else %}<td class="n">{{ m.paid|usd }}</td><td class="n" colspan="2" style="color:var(--mute);text-align:right">not recorded</td>{% endif %}</tr>{% endfor %}
+ </table></div>
+</div>
+{% if detail %}<div class="card" style="margin-top:16px;padding:6px 0"><table>
+ <tr><th>Month</th><th class="n">Planned</th><th class="n">Paid</th><th>Paid on</th><th>Status</th></tr>
+ {% for d in detail %}<tr><td>{{ d.month }}</td><td class="n">{{ d.planned_amount|usd }}</td><td class="n">{{ d.paid_amount|usd if d.paid_at else '-' }}</td><td>{{ d.paid_at[:10]|md if d.paid_at else '-' }}</td>
+ <td>{% if d.paid_at %}<span class="chip">{{ 'On time' if d.paid_at[:10] <= d.due_date else 'Late' }}</span>{% elif d.due_date < today_iso %}<span class="chip" style="background:var(--red-line);color:#fff">Overdue</span>{% else %}<span class="chip">Upcoming</span>{% endif %}</td></tr>{% endfor %}
+</table></div>{% endif %}
+<p class="note">Months before tracking starts are kept as history: what was paid is shown, but on time or late is not recorded for them. On time and late are counted from the tracking start month (change it in Settings, Start tracking in).</p>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="topbar2"><h2 class="t" style="margin:0">Balances</h2><span class="spacer"></span><button class="btn big" onclick="openSheet('/sheet/account')">+ Add account</button></div>
+<div class="headline" style="margin-top:0">
+  <div class="card"><small>Total debt</small><b>{{ total|usd }}</b></div>
+  <div class="card"><small>Cards: balance / limit</small><b style="font-size:26px;line-height:1.5">{{ card_bal|usd }} / {{ card_lim|usd }}</b></div>
+  <div class="card"><small>Cards over limit</small><b style="color:{{ 'var(--red-line)' if over else 'inherit' }}">{{ over }}</b></div>
+  <div class="card"><small>Monthly bills</small><b>{{ tpl_total|usd }}</b></div>
+</div>
+<div class="card"><table>
+<tr><th>Account</th><th class="n">Balance</th><th class="n">Limit</th><th>Used</th><th class="n">APR</th><th class="n">Payment</th></tr>
+{% for a in accts %}{% set u = (a.balance / a.credit_limit) if a.credit_limit else 0 %}
+<tr class="x" onclick="openSheet('/sheet/account?id={{ a.id }}')"><td><b>{{ a.name }}</b></td><td class="n">{{ a.balance|usd }}</td><td class="n">{{ a.credit_limit|usd if a.credit_limit else '-' }}</td>
+<td>{% if a.credit_limit %}<span class="util"><i class="{{ 'over' if u > 1 else 'warn' if u > 0.9 else '' }}" style="width:{{ [100, u*100]|min }}%"></i></span> {{ (u*100)|round|int }}% {% if u > 1 %}<span class="pill over">over limit</span>{% endif %}{% else %}<span style="color:var(--mute)">installment</span>{% endif %}</td>
+<td class="n">{{ '%.1f' % (a.apr*100) }}%</td><td class="n">{{ a.payment|usd }}</td></tr>
+{% endfor %}</table></div>
+<p class="note">Tap an account to update its balance, change its payment or APR, or remove it. The projection recalculates immediately.</p>
+{% endblock %}

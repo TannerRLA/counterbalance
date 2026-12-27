@@ -1,0 +1,10 @@
+<h3>Change PIN</h3><div class="sub2">Every other tablet or phone will need the new PIN the next time it opens the app.</div>
+<form id="pinform">
+<div class="fld"><label>Current PIN</label><input name="current" type="password" inputmode="numeric" maxlength="8" required></div>
+<div class="two"><div class="fld"><label>New PIN (4 to 8 digits)</label><input name="new" type="password" inputmode="numeric" maxlength="8" required></div>
+<div class="fld"><label>New PIN again</label><input name="again" type="password" inputmode="numeric" maxlength="8" required></div></div>
+<div class="err" id="pinerr" style="display:none"></div>
+<div class="acts"><button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button><button class="btn big">Change PIN</button></div></form>
+<script>document.getElementById('pinform').addEventListener('submit',async e=>{e.preventDefault();
+const r=await fetch('/pin/change',{method:'POST',body:new FormData(e.target)});const j=await r.json();
+if(j.ok)after('PIN changed');else{const b=document.getElementById('pinerr');b.textContent=j.error;b.style.display='block';}});</script>

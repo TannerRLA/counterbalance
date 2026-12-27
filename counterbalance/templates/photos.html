@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+<style>.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.pcard{position:relative;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);aspect-ratio:4/3}
+.pcard img{width:100%;height:100%;object-fit:cover;display:block}
+.pcard button{position:absolute;top:8px;right:8px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:22px;font-weight:700}
+#upstat{margin:10px 0;color:var(--mute)}</style>
+<div class="topbar2"><a class="back" href="{{ url_for('settings') }}">&lsaquo; Settings</a><h2 class="t" style="margin:0">Company mode photos</h2><span class="spacer"></span>
+ <a class="btn ghost big" href="{{ url_for('company', preview=1) }}">Preview</a>
+ <label class="btn big" for="pick" style="cursor:pointer">+ Add photos</label>
+ <input id="pick" type="file" accept="image/*" multiple hidden></div>
+<p class="note" style="margin:0 0 6px">These play in a loop when you turn on Company mode (the button at the top of every page). Photos are shrunk to save space and location data is removed. {{ rows|length }} of {{ limit }} photos, {{ '%.1f' % (total/1048576) }} MB used.</p>
+<div id="upstat"></div>
+{% if not rows %}<div class="card" style="padding:28px">No photos yet. Tap <b>+ Add photos</b> and choose pictures from your tablet.</div>{% endif %}
+<div class="pgrid">{% for r in rows %}<div class="pcard"><img src="{{ url_for('photo_file', pid=r.id, kind='thumb') }}" loading="lazy" alt=""><button aria-label="Remove photo" onclick="askDel({{ r.id }})">&times;</button></div>{% endfor %}</div>
+<div style="height:60px"></div>
+<script>
+const stat=document.getElementById('upstat');
+document.getElementById('pick').addEventListener('change',async e=>{
+  const files=[...e.target.files];let ok=0,bad=[];
+  for(let i=0;i<files.length;i++){stat.textContent=`Adding photo ${i+1} of ${files.length}...`;
+    const fd=new FormData();fd.append('photo',files[i]);
+    try{const r=await fetch('/photos/upload',{method:'POST',body:fd});const j=await r.json();if(j.ok)ok++;else bad.push(files[i].name+': '+j.error);}
+    catch(_){bad.push(files[i].name+': the upload was interrupted');}}
+  e.target.value='';
+  if(bad.length){stat.innerHTML='Added '+ok+'. Could not add:<br>'+bad.map(b=>b.replace(/</g,'&lt;')).join('<br>');setTimeout(()=>after(ok?'Added '+ok+' photo'+(ok>1?'s':''):''),ok?2500:99999999);}
+  else after('Added '+ok+' photo'+(ok>1?'s':''));});
+function askDel(id){showSheet(`<h3>Remove this photo?</h3><div class="sub2">It will no longer play in Company mode.</div>
+ <div class="acts"><button class="btn ghost big" onclick="closeSheet()">Keep it</button><button class="btn danger big" onclick="post('/photos/${id}/delete','','Photo removed')">Remove</button></div>`);}
+</script>
+{% endblock %}
