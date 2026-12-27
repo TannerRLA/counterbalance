@@ -342,7 +342,7 @@ If you already run [Home Assistant](https://www.home-assistant.io/), CounterBala
     ```
   Then use your `https://` address as the card `url` in step 3 instead of the `/local/...` one, and read "Where it does not work" below. If that is too much, use the button at the end of this section.
 
-**Case A, one-time file (this is what makes it survive an address change).** Copy `home_assistant/counterbalance.html` from this folder into the `www` folder inside your Home Assistant configuration folder (create `www` if it does not exist; the first time you create it, restart Home Assistant). Home Assistant then serves it at `/local/counterbalance.html`. The page only does one thing: it sends the card to CounterBalance on whatever address Home Assistant itself was opened with. So if your computer's IP address changes, or you switch to a `.local` name, the tab keeps working and you edit nothing. If you changed `CB_PORT`, open the file and change `PORT` to match. (If the computer's address changes, the Home Assistant app on your tablet needs the new address anyway, since it has the old one saved; reserving the address in your router avoids that, but it is not required for CounterBalance.)
+**Case A, one-time file (this is what makes it survive an address change).** Copy `home_assistant/counterbalance_card.html` from this folder into the `www` folder inside your Home Assistant configuration folder (create `www` if it does not exist; the first time you create it, restart Home Assistant). Home Assistant then serves it at `/local/counterbalance_card.html`. The page only does one thing: it shows CounterBalance inside the card, on whatever address Home Assistant itself was opened with. So if your computer's IP address changes, or you switch to a `.local` name, the tab keeps working and you edit nothing. If you changed `CB_PORT`, open the file and change `PORT` to match. (If the computer's address changes, the Home Assistant app on your tablet needs the new address anyway, since it has the old one saved; reserving the address in your router avoids that, but it is not required for CounterBalance.)
 
 **2. Install the iframe card (one time).** The [Ingress webpage card](https://github.com/lovelylain/ha-addon-iframe-card) is a free custom card for Home Assistant that shows a web page in a card. Install it through [HACS](https://hacs.xyz/): **HACS, three-dot menu, Custom repositories**, add `https://github.com/lovelylain/ha-addon-iframe-card` as type **Dashboard**, search for "Ingress webpage card", **Download**, then reload your browser. Its card type is `custom:addon-iframe-card`. (Despite the name, "ingress" only matters for Home Assistant add-ons. For a normal address like ours it behaves exactly like Home Assistant's built-in Webpage card, which is `type: iframe`. If you would rather not install anything, use `type: iframe` in the YAML below instead.)
 
@@ -359,7 +359,7 @@ If you already run [Home Assistant](https://www.home-assistant.io/), CounterBala
       - type: grid
         cards:
           - type: custom:addon-iframe-card
-            url: /local/counterbalance.html
+            url: /local/counterbalance_card.html
             aspect_ratio: 150%
             grid_options:
               columns: full
