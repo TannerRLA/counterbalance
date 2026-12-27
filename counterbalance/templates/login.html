@@ -6,6 +6,7 @@
 <div class="dots" id="dots"></div>
 <div class="pad">{% for k in ['1','2','3','4','5','6','7','8','9'] %}<button type="button" data-k="{{ k }}">{{ k }}</button>{% endfor %}
 <button type="button" data-k="back" aria-label="Delete">&#9003;</button><button type="button" data-k="0">0</button><button type="submit" style="background:var(--accent);color:#fff" {{ 'disabled' if wait }}>Unlock</button></div></form>
+<p class="lead" style="font-size:.85rem;margin-top:1rem">Forgot the PIN? Whoever set this up can clear it. It does not touch your data.</p>
 {% endblock %}
 {% block scripts %}<script>
 const pin=document.getElementById('pin'),dots=document.getElementById('dots');let v='';

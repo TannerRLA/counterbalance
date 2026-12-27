@@ -330,8 +330,13 @@ Public certificate authorities will not issue certificates for names like `count
 - *Docker:* get the new code (`git pull`), then `docker compose up -d --build`. The database upgrades itself on start.
 - *Pi:* copy the new code and run `sudo sh deploy/install_pi.sh` again.
 
-**Forgot the PIN:**
-- *Docker:* `docker compose exec counterbalance python -m counterbalance.cli reset-pin`
+### Forgot the PIN
+
+There is no "email me a reset link", because there are no accounts and nothing leaves your house. Instead, whoever has control of the computer (or Pi) running CounterBalance clears the PIN with one command. Your bills, balances and history are not touched.
+
+- *Docker (Mac, Windows, Linux, NAS):* open a terminal in the CounterBalance folder and run:
+  `docker compose exec counterbalance python -m counterbalance.cli reset-pin`
+  (On a NAS, use the container's **Terminal** or **Console** feature and run `python -m counterbalance.cli reset-pin`.)
 - *Pi:* `cd ~/counterbalance && CB_DB=~/counterbalance-data/counterbalance.db .venv/bin/python -m counterbalance.cli reset-pin`
 
 The next person to open the app chooses a new PIN. Your data is not touched.
@@ -350,6 +355,7 @@ The next person to open the app chooses a new PIN. Your data is not touched.
 | `counterbalance.local` does not work | Use the Pi's IP address from your router instead. Some Android versions and some networks do not resolve `.local` names. |
 | "Not secure" in the address bar | Expected over plain HTTP. For the padlock, set up [HTTPS](#https-and-the-not-secure-warning) and install the certificate on the device. |
 | Due dates look a day off | The time zone is wrong. Docker: set `TZ` in `.env` and run `docker compose up -d`. The Connection check step in Get started tells you when the device and the app disagree. |
+| Forgot the PIN | Your data is safe and the PIN can be cleared from the computer that runs the app (a PIN is not stored anywhere you could read it). Follow [Forgot the PIN](#forgot-the-pin). |
 | No sound | Tap the screen once, check the "Sound alerts" pill says **on**, raise the media volume, and keep the screen awake. |
 | The Pi opened `CounterBalance-Setup` | It lost its Wi-Fi (new password or router). Follow [the hotspot steps](#the-wi-fi-setup-hotspot-default-install). |
 | `docker compose` says port is in use | Set `CB_PORT=8081` (or another free port) in `.env` and run `docker compose up -d`. |
