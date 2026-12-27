@@ -245,9 +245,9 @@ Then **Get started** walks you through eight short steps. You can skip it and re
 Pay changes from check to check, so you do not enter one fixed amount. Instead you tell it **how you are paid**, and it fills in every payday for the year as *expected*.
 
 - **Every week** or **every two weeks:** enter your next payday. The weekday of that date, and the rhythm, set every payday for the year.
-- **Once a month:** a date each month (the 15th, or the last day), **or** a weekday each month (for example the last Friday).
-- **Twice a month:** two dates (the 15th and the last day, for example).
-- **If a payday lands on a weekend:** paid the Friday before, the Monday after, or that day anyway. Pay rules differ by employer and state, so check the dates and move any single paycheck if needed.
+- **Once a month:** a date each month (the 15th, the last day, or the **last business day**, meaning the last Monday to Friday), **or** a weekday each month (for example the last Friday).
+- **Twice a month:** two dates (the 15th and the last day, or the 15th and the last business day, for example).
+- **If a payday lands on a weekend:** paid the Friday before, the Monday after, or that day anyway. "Last business day" is never moved by this rule, and it does not know bank holidays. Pay rules differ by employer and state, so check the dates and move any single paycheck if needed.
 
 Three days before each payday a yellow **Update pay** banner appears on every page showing the expected amount. Type what you will really take home and tap Confirm. Skip, move or change any single paycheck, or change the amount for all the later ones. The **Paydays** page (Settings) shows every payday of the year.
 
@@ -271,7 +271,7 @@ CounterBalance works in any modern browser, so almost any tablet or touch screen
 3. Keep it **plugged in** and the **screen awake** (see below). Alerts can only be seen and heard if the screen is on.
 4. **Tap the screen once after every restart** if you want sound. Browsers block audio until someone has touched the page.
 
-**Keeping the screen on (Android):** Settings, Display, **Screen timeout**: set the longest option. Then turn on Developer options (Settings, About tablet, tap **Build number** seven times), and in Settings, System, Developer options enable **Stay awake** (while charging). A tablet that is plugged in 24/7 is fine, but if your tablet offers a battery protection or charge limit setting (many do, under Battery), turn it on to be kind to the battery.
+**Keeping the screen on (Android):** Over [HTTPS](#https-and-the-not-secure-warning), CounterBalance also asks Chrome to keep the screen awake while the app is open (a "wake lock"). Chrome only allows that on HTTPS, and it can refuse it in battery saver mode, so still do the settings below. Settings, Display, **Screen timeout**: set the longest option. Then turn on Developer options (Settings, About tablet, tap **Build number** seven times), and in Settings, System, Developer options enable **Stay awake** (while charging). A tablet that is plugged in 24/7 is fine, but if your tablet offers a battery protection or charge limit setting (many do, under Battery), turn it on to be kind to the battery.
 
 ### Android: pin the app (built in, free)
 

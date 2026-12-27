@@ -33,6 +33,6 @@
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 <script>window.CB={due:{{ due_dates|tojson }},today:"{{ today.isoformat() }}",fixed:{{ 'true' if fixed_today else 'false' }},lead:{{ lead }},repeat:{{ repeat }},quiet:["{{ quiet[0] }}","{{ quiet[1] }}"],sound:{{ 'true' if sound_on else 'false' }}};</script>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script><script src="{{ url_for('static', filename='wake.js') }}"></script>
 </body>
 </html>

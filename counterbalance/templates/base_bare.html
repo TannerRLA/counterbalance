@@ -6,4 +6,4 @@
 .dots{display:flex;gap:14px;justify-content:center;margin:18px 0 22px;min-height:26px}.dots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--mute)}.dots i.f{background:var(--accent);border-color:var(--accent)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pad button{padding:22px 0;font-size:30px;font-weight:700;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .pad button:active{background:var(--accent);color:#fff}</style></head>
-<body style="display:block"><div class="bare">{% block body %}{% endblock %}</div>{% block scripts %}{% endblock %}</body></html>
+<body style="display:block"><div class="bare">{% block body %}{% endblock %}</div>{% block scripts %}{% endblock %}<script src="{{ url_for('static', filename='wake.js') }}"></script></body></html>

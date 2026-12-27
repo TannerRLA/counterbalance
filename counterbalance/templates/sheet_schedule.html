@@ -1,4 +1,4 @@
-{% macro dayopts(sel) %}<option value="">Choose a day</option>{% for d in range(1, 31) %}<option value="{{ d }}" {{ 'selected' if sel == d }}>{{ d|ord }}</option>{% endfor %}<option value="31" {{ 'selected' if sel == 31 }}>Last day of the month</option>{% endmacro %}
+{% macro dayopts(sel) %}<option value="">Choose a day</option>{% for d in range(1, 31) %}<option value="{{ d }}" {{ 'selected' if sel == d }}>{{ d|ord }}</option>{% endfor %}<option value="31" {{ 'selected' if sel == 31 }}>Last day of the month</option><option value="32" {{ 'selected' if sel == 32 }}>Last business day (Monday to Friday)</option>{% endmacro %}
 {% set mode = 'weekday' if s and s.weekday is not none else ('date' if s and s.freq == 'monthly' else '') %}
 <h3>{{ 'Edit pay schedule' if s else 'Set up a pay schedule' }}</h3>
 <div class="sub2">Tell us how you are paid and about how much. We fill in every payday for the year as <b>expected</b>, and remind you a few days before each one to type the real amount.</div>
@@ -37,7 +37,7 @@
 
 <div class="fld"><label>About how much (take-home)?</label><input name="amount" inputmode="decimal" value="{{ '%g' % (s.amount/100) if s }}" required placeholder="$0"></div>
 <div class="effect" id="prev">Next paydays will show here once you have filled in the schedule.</div>
-<div class="effect">Pay rules differ by employer and state, so check any date that looks wrong. You can move, change or skip any single paycheck afterwards. Amounts are only <b>expected</b> until you confirm them.{% if s %} Saving re-plans the paychecks you have not confirmed yet; confirmed ones are kept.{% endif %}</div>
+<div class="effect">Pay rules differ by employer and state, so check any date that looks wrong. "Last business day" means the last Monday to Friday of the month; the app does not know bank holidays. You can move, change or skip any single paycheck afterwards. Amounts are only <b>expected</b> until you confirm them.{% if s %} Saving re-plans the paychecks you have not confirmed yet; confirmed ones are kept.{% endif %}</div>
 <div class="acts">
  {% if s %}<button type="button" class="btn danger big" onclick="askRemoveSchedule({{ s.id }}, {{ s.name|tojson|forceescape }})">Remove schedule</button>{% endif %}
  <button type="button" class="btn ghost big" onclick="closeSheet()">Cancel</button><button class="btn big">Save</button>
@@ -52,7 +52,8 @@
   const f=$('sf').value, wk=(f==='weekly'||f==='biweekly'), mo=(f==='monthly'), se=(f==='semimonthly'), mode=$('smode').value;
   show('g_week',wk); show('g_month',mo); show('g_semi',se);
   show('m_date',mo&&mode==='date'); show('m_weekday',mo&&mode==='weekday');
-  show('g_wk',se||(mo&&mode==='date'));
+  const picked=(mo&&mode==='date')?[$('sd1m').value]:se?[$('sd1s').value,$('sd2').value]:[];
+  show('g_wk',(se||(mo&&mode==='date'))&&!(picked.length&&picked.every(v=>v==='32')));   // a business day never lands on a weekend
   need(['sa'],wk); need(['smode'],mo); need(['sd1m'],mo&&mode==='date'); need(['snth','swd'],mo&&mode==='weekday'); need(['sd1s','sd2'],se);
   // only the visible day pickers submit a value under the shared names
   $('sd1m').disabled=!(mo&&mode==='date'); $('sd1s').disabled=!se; $('sd2').disabled=!se; $('snth').disabled=!(mo&&mode==='weekday'); $('swd').disabled=!(mo&&mode==='weekday'); $('sa').disabled=!wk;

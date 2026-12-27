@@ -279,10 +279,21 @@ def _adjust_weekend(d, rule):
     return d - timedelta(days=d.weekday() - 4) if rule == "before" else d + timedelta(days=7 - d.weekday())
 
 
+LAST_BUSINESS_DAY = 32          # day value meaning "the last Monday-to-Friday of the month" (holidays are not known)
+
+
+def last_business_day(month):
+    y, m = map(int, month.split("-"))
+    d = date(y, m, calendar.monthrange(y, m)[1])
+    while d.weekday() > 4:
+        d -= timedelta(days=1)
+    return d
+
+
 def schedule_dates(freq, anchor, day1, day2, weekend, month, nth=None, weekday=None):
     """[(nominal_date, pay_date)] for paydays whose NOMINAL date falls in `month`, never before `anchor`.
-    Weekly/biweekly keep their weekday rhythm. Monthly/twice-a-month use fixed days (31 means the last day) and are
-    moved off weekends per `weekend` (the nominal date stays the stable key)."""
+    Weekly/biweekly keep their weekday rhythm. Monthly/twice-a-month use fixed days (31 means the last day, 32 the last
+    business day) and are moved off weekends per `weekend` (the nominal date stays the stable key)."""
     anchor = date.fromisoformat(anchor) if isinstance(anchor, str) else anchor
     y, m = map(int, month.split("-"))
     first = date(y, m, 1)
@@ -310,6 +321,11 @@ def schedule_dates(freq, anchor, day1, day2, weekend, month, nth=None, weekday=N
         days = [day1] if freq == "monthly" else sorted({day1, day2})
         for dn in days:
             if not dn:
+                continue
+            if dn == LAST_BUSINESS_DAY:                       # already a weekday, so the weekend rule never applies
+                nominal = last_business_day(month)
+                if nominal >= anchor:
+                    out.append((nominal, nominal))
                 continue
             nominal = clamp_day(month, dn)
             if nominal >= anchor:
@@ -385,7 +401,7 @@ NTHS = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "last"}
 
 def schedule_label(s):
     """One plain sentence describing a schedule, e.g. 'Every other Wednesday'."""
-    day = lambda n: "the last day" if n == 31 else f"the {n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+    day = lambda n: "the last business day" if n == 32 else "the last day" if n == 31 else f"the {n}{'th' if 11 <= n % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
     wd = WEEKDAYS[date.fromisoformat(s["anchor"]).weekday()]
     if s["freq"] == "weekly":
         return f"Every {wd}"

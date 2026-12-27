@@ -194,3 +194,30 @@ def test_preview_waits_for_the_needed_choices(app_con):
     assert c.get("/api/schedule/preview?freq=monthly&mode=weekday&nth=5").get_json() == {"dates": []}
     assert c.get("/api/schedule/preview?freq=monthly&mode=weekday&nth=5&weekday=4").get_json()["dates"][0] == "Fri Jan 29"
     assert c.get("/api/schedule/preview?freq=semimonthly&day1=15").get_json() == {"dates": []}
+
+
+def test_last_business_day_of_the_month():
+    # Dec 31 2026 is a Thursday; Jan 31 2027 and Feb 28 2027 are Sundays; Apr 30 2027 is a Friday; May 31 2027 is a Monday
+    for month, want in (("2026-12", "2026-12-31"), ("2027-01", "2027-01-29"), ("2027-02", "2027-02-26"), ("2027-04", "2027-04-30"), ("2027-05", "2027-05-31"),
+                        ("2028-04", "2028-04-28")):                       # Apr 30 2028 is a Sunday
+        assert dates("monthly", "2026-01-01", 32, None, "after", month) == [(want, want)], month       # the weekend rule is ignored
+    # twice a month: the 15th (moved off a weekend by the rule) and the last business day
+    assert dates("semimonthly", "2027-01-01", 15, 32, "before", "2027-01") == [("2027-01-15", "2027-01-15"), ("2027-01-29", "2027-01-29")]
+    may = dates("semimonthly", "2027-05-01", 15, 32, "before", "2027-05")
+    assert may == [("2027-05-15", "2027-05-14"), ("2027-05-31", "2027-05-31")]                          # May 15 2027 is a Saturday
+    assert dates("monthly", "2027-02-27", 32, None, "same", "2027-02") == []                            # never before the start date
+    assert dates("monthly", "2027-02-26", 32, None, "same", "2027-02") == [("2027-02-26", "2027-02-26")]
+
+
+def test_last_business_day_through_the_form_and_label(app_con):
+    c, con = app_con
+    base = dict(name="Me", amount="3000", anchor="2027-01-01", weekend="before")
+    assert c.post("/schedules", data=dict(base, freq="monthly", mode="date", day1="32")).status_code == 200
+    assert c.post("/schedules", data=dict(base, freq="semimonthly", day1="15", day2="32")).status_code == 200
+    assert c.post("/schedules", data=dict(base, freq="semimonthly", day1="32", day2="32")).status_code == 400
+    assert c.post("/schedules", data=dict(base, freq="monthly", mode="date", day1="33")).status_code == 400
+    labels = [svc.schedule_label(r) for r in connect(con.execute("PRAGMA database_list").fetchone()[2]).execute("SELECT * FROM pay_schedules ORDER BY id")]
+    assert labels == ["Once a month, on the last business day", "Twice a month, on the 15th and the last business day"]
+    j = c.get("/api/schedule/preview?freq=monthly&mode=date&day1=32&anchor=2027-01-01").get_json()
+    assert j["dates"][0] == "Fri Jan 29"
+    assert b"Last business day" in c.get("/sheet/schedule").data

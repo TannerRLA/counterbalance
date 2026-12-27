@@ -383,7 +383,7 @@ def create_app(db_path=None, today=None):
                 else:
                     d1 = int(f["day1"])
                     d2 = int(f["day2"]) if freq == "semimonthly" else None
-                    if not 1 <= d1 <= 31 or (freq == "semimonthly" and (not 1 <= d2 <= 31 or d1 == d2)):
+                    if not 1 <= d1 <= 32 or (freq == "semimonthly" and (not 1 <= d2 <= 32 or d1 == d2)):
                         abort(400)
         except (ValueError, KeyError):
             abort(400)
