@@ -374,7 +374,7 @@ Save, and a **Budget** tab appears in your dashboard header. If you want the app
 
 - **Safari and iPad, and Firefox:** they block login cookies inside embedded pages by default, so the tab will keep asking for the PIN. Use the button below.
 - **The Home Assistant phone/tablet app, and kiosk apps built on Android's WebView (including Fully Kiosk):** may reject a certificate from your own certificate authority, or block the cookie. We have not tested these. If the tab fails there, use the button.
-- These apply to Case B. For Case A, we checked in Chrome that the PIN is saved and the login survives a reload when the app is framed from another port on the same address; we have not yet run it inside the Home Assistant Android app.
+- These apply to Case B. For Case A, we checked in Chrome that the PIN is saved and the login survives a reload when the app is framed from another port on the same address; it also loads inside the Home Assistant Android app on a tablet (Home Assistant opened over plain `http://` on the same computer).
 - Chrome on Android and on a computer is the combination to use for Case B. We checked the login cookie behaviour in Chrome, inside a page from another address. We have not run the card itself, or Home Assistant, end to end.
 
 **The simple fallback: a button that opens it as a full page.** This needs no HTTPS, no embedding and no extra card, and it works on every device. Add a Button card to any view:
