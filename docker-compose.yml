@@ -5,7 +5,6 @@ services:
   counterbalance:
     build: .
     image: counterbalance:latest
-    container_name: counterbalance
     restart: unless-stopped
     ports:
       - "${CB_PORT:-8080}:8080"
