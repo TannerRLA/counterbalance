@@ -134,18 +134,23 @@ def init_auth(app, db, wifi):
         nxt = _safe_next(request.values.get("next"))
         wait = max(0, int(float(svc.get_setting(con, "locked_until", "0")) - time.time()))
         if request.method == "POST":
+            # The page sends the PIN in the background (X-Requested-With: fetch) because Chrome shows a full-page
+            # "information you're about to submit is not secure" warning when a form is submitted over plain HTTP.
+            bg = request.headers.get("X-Requested-With") == "fetch"
             if wait:
-                return render_template("login.html", error=f"Too many tries. Wait {wait} seconds.", wait=wait, next=nxt), 429
+                msg = f"Too many tries. Wait {wait} seconds."
+                return (jsonify(ok=False, error=msg, wait=wait), 429) if bg else (render_template("login.html", error=msg, wait=wait, next=nxt), 429)
             if check_password_hash(svc.get_setting(con, "pin_hash"), request.form.get("pin", "")):
                 svc.set_setting(con, "fail_count", "0")
                 _unlock(con, "photos" if urlsplit(nxt).path == url_for("photos_add") else None)
-                return redirect(nxt)
+                return jsonify(ok=True, next=nxt) if bg else redirect(nxt)
             fails = int(svc.get_setting(con, "fail_count", "0")) + 1
             svc.set_setting(con, "fail_count", str(fails))
             lock = lockout_seconds(fails)
             if lock:
                 svc.set_setting(con, "locked_until", str(time.time() + lock))
-            return render_template("login.html", error="Wrong PIN." + (f" Locked for {lock} seconds." if lock else ""), wait=lock, next=nxt), 401
+            msg = "Wrong PIN." + (f" Locked for {lock} seconds." if lock else "")
+            return (jsonify(ok=False, error=msg, wait=lock), 401) if bg else (render_template("login.html", error=msg, wait=lock, next=nxt), 401)
         return render_template("login.html", error=None, wait=wait, next=nxt)
 
     @app.route("/lock")

@@ -118,3 +118,27 @@ def test_cli_reset_pin(app, monkeypatch):
     assert cli.main(["reset-pin"]) == 0
     c = app.test_client()
     assert "/setup-pin" in c.get("/").headers["Location"]
+
+
+def test_background_login_returns_json_and_unlocks(tmp_path):
+    from counterbalance.web import create_app
+    app = create_app(str(tmp_path / "bg.db")); app.testing = True
+    c = app.test_client()
+    c.post("/setup-pin", data=dict(pin="2468", again="2468"))
+    c.get("/lock")
+    h = {"X-Requested-With": "fetch"}
+    r = c.post("/login", data=dict(pin="0000", next="/balances"), headers=h)
+    assert r.status_code == 401 and r.get_json()["ok"] is False and "Wrong PIN" in r.get_json()["error"]
+    assert c.get("/balances").status_code == 302                                   # still locked
+    r = c.post("/login", data=dict(pin="2468", next="/balances"), headers=h)
+    assert r.status_code == 200 and r.get_json() == {"ok": True, "next": "/balances"}
+    assert c.get("/balances").status_code == 200
+
+
+def test_plain_form_login_still_redirects(tmp_path):
+    from counterbalance.web import create_app
+    app = create_app(str(tmp_path / "pf.db")); app.testing = True
+    c = app.test_client()
+    c.post("/setup-pin", data=dict(pin="2468", again="2468")); c.get("/lock")
+    r = c.post("/login", data=dict(pin="2468", next="/balances"))
+    assert r.status_code == 302 and r.headers["Location"].endswith("/balances")
