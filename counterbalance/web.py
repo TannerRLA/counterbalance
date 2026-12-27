@@ -683,12 +683,16 @@ def create_app(db_path=None, today=None):
     def wifi_result():
         return jsonify(wifi.RESULT)
 
+    @app.context_processor
+    def _appliance_flag():
+        return {"appliance": app.config["APPLIANCE"]}          # Pi-only rows (Wi-Fi, remote support); every page can ask
+
     @app.route("/settings")
     def settings():
         con = db()
         n = con.execute("SELECT COUNT(*) FROM bill_templates WHERE active=1").fetchone()[0]
         last = None
-        return render_template("settings.html", n_tpl=n, page="settings", wst=wifi.status(), s={k: svc.get_setting(con, k) for k in
+        return render_template("settings.html", n_tpl=n, page="settings", wst=wifi.status(), sup=support.state() if app.config["APPLIANCE"] else None, s={k: svc.get_setting(con, k) for k in
                                ("alert_lead_days", "sound_on", "repeat_minutes", "quiet_start", "quiet_end", "support_access", "company_seconds", "company_shuffle", "tracking_start")},
                                month_opts=[(m, date(int(m[:4]), int(m[5:]), 1).strftime("%B %Y")) for m in (svc.shift_month("2026-10", i) for i in range(15))],
                                n_photos=con.execute("SELECT COUNT(*) FROM photos").fetchone()[0])

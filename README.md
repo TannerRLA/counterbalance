@@ -211,6 +211,13 @@ If the Pi cannot reach your Wi-Fi for about 90 seconds, it creates a network cal
 
 While the hotspot is up it retries the saved Wi-Fi every 3 minutes, so it recovers by itself when a router comes back.
 
+### How to tell the Pi is connected
+
+- **In the app:** Settings has a **Wi-Fi** row. It says "Connected to *your network*" with the box's address, or tells you the setup network is on, or that it is not connected. Tap **Change** to pick a different Wi-Fi. The Get started **Connection** step shows the same.
+- **If the app will not open on the tablet:** look at the tablet's Wi-Fi list. If you can see **CounterBalance-Setup**, the Pi could not reach your Wi-Fi and is waiting for you: follow the hotspot steps above. If you see neither the app nor that network after three minutes, unplug the Pi for ten seconds and plug it back in, then wait three minutes.
+- **After a router or Wi-Fi password change** the Pi cannot join by itself; it opens the setup network so you can type the new password.
+- The Pi only supports **2.4 GHz** Wi-Fi. If your router puts 2.4 GHz and 5 GHz under one name, that is fine; if they have separate names, choose the 2.4 GHz one.
+
 ### Optional: HTTPS on the Pi
 
 See [HTTPS](#https-and-the-not-secure-warning) below.
@@ -221,7 +228,15 @@ Copy the new code over as in step 2, then run `sudo sh deploy/install_pi.sh` aga
 
 ### Optional: remote help
 
-Settings has a **Support access** switch. It only works if [Tailscale](https://tailscale.com) is installed and signed in on the Pi, and it lets the owner of that Tailscale network SSH in. It is off unless you turn it on, and the household controls it.
+Settings has a **Support access** switch, shown only on the Pi. It connects the Pi to a private [Tailscale](https://tailscale.com) network, so the owner of that network can SSH in from anywhere, with no router changes. It is off unless the household turns it on, and the row says whether it is connected right now.
+
+Set it up once, while the Pi is on your own network:
+
+1. On the Pi: `curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up --ssh --hostname=counterbalance` and open the link it prints to sign in. Check that the Pi shows up in your Tailscale admin page.
+2. In the app, turn **Support access** off. Turn it on again and confirm the row says "Right now: connected".
+3. From your computer (with Tailscale running): `ssh YOURUSER@counterbalance`.
+
+After that, whoever has the Pi turns **Support access** on when you need to get in. It stays off after a reboot until they switch it on again. It needs the Pi to be on working Wi-Fi with internet: if the Pi is on its setup network instead, remote help cannot connect.
 
 ---
 

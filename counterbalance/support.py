@@ -1,5 +1,6 @@
 """'Support access' switch: on = the Pi is connected to the owner's Tailscale network (so the maintainer can SSH in);
 off = disconnected, and it stays off across reboots until switched on again. The household controls it."""
+import json
 import subprocess
 
 HOSTNAME = "counterbalance"
@@ -30,3 +31,14 @@ def apply(on):
     else:
         rc, out = run(["down"])
     return rc == 0, out.strip()[:200]
+
+
+def state():
+    """What the settings page shows: is Tailscale installed on this device, and is it connected right now?"""
+    rc, out = run(["status", "--json"], timeout=8)
+    if rc == 127:
+        return {"installed": False, "running": False}
+    try:
+        return {"installed": True, "running": json.loads(out).get("BackendState") == "Running"}
+    except ValueError:
+        return {"installed": True, "running": False}

@@ -160,3 +160,27 @@ def test_support_access_failure_changes_nothing(c):
     support.set_runner(lambda a, timeout=30: (1, "login required"))
     assert c.post("/settings", data={"support_access": "0"}).status_code == 502
     assert svc.get_setting(connect(c.application.config["DB_PATH"]), "support_access") == "1"
+
+
+def test_settings_shows_wifi_and_support_rows_only_on_the_appliance(tmp_path, nm, fake_tailscale):
+    from counterbalance.web import create_app
+    for appliance in (True, False):
+        app = create_app(str(tmp_path / f"s{appliance}.db"))
+        app.config["APPLIANCE"] = appliance
+        c = app.test_client()
+        c.post("/setup-pin", data=dict(pin="1234", again="1234"))
+        html = c.get("/settings").get_data(as_text=True)
+        assert ("Support access" in html) == appliance and ("Change</a>" in html and ">Wi-Fi<" in html) == appliance, appliance
+
+
+def test_support_state_reads_tailscale(monkeypatch):
+    from counterbalance import support
+    support.set_runner(lambda a, timeout=30: (0, '{"BackendState": "Running"}'))
+    assert support.state() == {"installed": True, "running": True}
+    support.set_runner(lambda a, timeout=30: (0, '{"BackendState": "Stopped"}'))
+    assert support.state() == {"installed": True, "running": False}
+    support.set_runner(lambda a, timeout=30: (127, "tailscale not installed"))
+    assert support.state() == {"installed": False, "running": False}
+    support.set_runner(lambda a, timeout=30: (1, "garbage"))
+    assert support.state() == {"installed": True, "running": False}
+    support.set_runner(None)
