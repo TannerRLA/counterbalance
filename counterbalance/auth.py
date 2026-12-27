@@ -1,11 +1,14 @@
 """PIN lock. One household PIN (4-8 digits), stored as a PBKDF2 hash. A session cookie keeps a tablet unlocked
 for 30 days; changing the PIN signs every other device out. Wrong guesses lock the app out with growing delays."""
+import os
 import re
 import secrets
 import time
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from flask import abort, jsonify, redirect, render_template, request, session, url_for
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import service as svc
@@ -32,9 +35,35 @@ def lockout_seconds(fails):
     return 0 if fails < 5 else min(900, 30 * 2 ** (fails - 5))
 
 
+class _EmbedSessions(SecureCookieSessionInterface):
+    """Opt-in (CB_ALLOW_EMBED=1): over HTTPS, let the login cookie travel when this app is shown inside a page from
+    another address (a Home Assistant dashboard card). Browsers only accept SameSite=None together with Secure, so plain
+    HTTP keeps the normal Lax cookie. Off by default: Lax is the safer setting."""
+    @staticmethod
+    def _embedded():
+        return request.is_secure or request.headers.get("X-Forwarded-Proto") == "https"
+
+    def get_cookie_samesite(self, app):
+        return "None" if self._embedded() else "Lax"
+
+    def get_cookie_secure(self, app):
+        return self._embedded()
+
+
 def init_auth(app, db, wifi):
     app.permanent_session_lifetime = timedelta(days=30)
     app.config.update(SESSION_COOKIE_NAME="counterbalance_session", SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+    if os.environ.get("CB_ALLOW_EMBED", "").lower() in ("1", "true", "yes", "on"):
+        app.session_interface = _EmbedSessions()
+
+        @app.before_request
+        def same_origin_writes():
+            # SameSite=None gives up the browser's cross-site POST protection, so check it here: a write must come from
+            # this app's own pages (the page inside the frame), never from another site that merely embeds or links it.
+            if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+                origin = request.headers.get("Origin")
+                if origin and urlsplit(origin).netloc != request.host:
+                    abort(403)
 
     @app.before_request
     def gate():

@@ -68,6 +68,7 @@ Use [your own zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_
 | `TZ` | `America/Los_Angeles` | Your time zone |
 | `CB_PORT` | `8080` | The port the app listens on |
 | `CB_HOST` | `localhost` | The name you type for HTTPS (see below) |
+| `CB_ALLOW_EMBED` | off | Set to `1` only to show the app inside another page, such as a Home Assistant dashboard (needs HTTPS, see [Home Assistant](#using-it-with-home-assistant)) |
 
 ### 4. Start it
 
@@ -300,7 +301,7 @@ Which settings are free and which need the licence changes over time, so check t
 
 Any of these works:
 
-- **An Android tablet** with a current Chrome. This is the easiest path, and the one this guide is written around. The author used [this Android tablet from Amazon](https://www.amazon.com/dp/B0DWJXGM7Q) with this app. Any similar 8 to 11 inch Android tablet is fine; you do not need a fast one.
+- **An Android tablet** with a current Chrome. This is the easiest path, and the one this guide is written around. The author used this one: [Cheap Android Tablet](https://www.amazon.com/dp/B0DWJXGM7Q). Any similar 8 to 11 inch Android tablet is fine; you do not need a fast one.
 - **A cheap tablet is fine, but pick one that gets security updates** and has enough storage for Chrome to stay current. A tablet that is stuck on a years-old browser will eventually fail to load the app.
 - **An iPad or iPhone:** Safari, Share, **Add to Home Screen**, then lock it to the app with **Guided Access** (Settings, Accessibility, Guided Access; triple-click the side or home button to start). Sound needs one tap after each restart.
 - **A Fire tablet:** it runs Fire OS, which has no Google Play Store by default, so use the Silk browser's **Add to Home screen**, or install Fully Kiosk Browser from the Amazon Appstore.
@@ -312,9 +313,51 @@ Wall mounts and stands for tablets are cheap and make a big difference to whethe
 
 ### Using it with Home Assistant
 
-If you already run [Home Assistant](https://www.home-assistant.io/), you can keep the tablet you already have on the wall and put CounterBalance on it too. Note that CounterBalance has **no Home Assistant integration yet**: it does not create sensors or notifications there. This is only about showing the app on your Home Assistant tablet. The steps below use standard Home Assistant features but have not been tested by us against a live Home Assistant, so adjust to your version.
+If you already run [Home Assistant](https://www.home-assistant.io/), you can keep the tablet you already have on the wall and put CounterBalance on it too, as a full-screen card. Note that CounterBalance has **no Home Assistant integration yet**: it does not create sensors or notifications there. This is only about showing the app on your Home Assistant dashboard.
 
-**Option 1: a button that opens it as a full page (most reliable).** Add a Button card to a dashboard and give it a URL action:
+**Why HTTPS matters here.** A Home Assistant card shows CounterBalance *inside* a Home Assistant page. Browsers are strict about that in two ways, and plain HTTP cannot satisfy either:
+
+1. If you open Home Assistant over HTTPS (Nabu Casa, your own domain), the browser refuses to show an `http://` page inside it ("mixed content").
+2. Even when Home Assistant is on plain HTTP, the browser drops the PIN login cookie for a page shown inside a page from another address. You type the PIN, and the lock screen simply comes back.
+
+So embedding needs CounterBalance on **HTTPS**, plus one setting that tells the app it may be embedded. We checked the second point in real Chrome: with the setting off, the login bounces back to the PIN screen; with it on (over HTTPS), the login sticks inside a page from another site.
+
+**Setup**
+
+1. Turn on [HTTPS](#https-and-the-not-secure-warning) for CounterBalance, and install its certificate on the tablet (and any other device that will view the card). Note the exact `https://` address, for example `https://192.168.1.20:8443` (Docker) or `https://counterbalance.local` (Pi). The address in the card must match the name you gave the certificate (`CB_HOST` for Docker).
+2. Allow embedding.
+   - *Docker:* add `CB_ALLOW_EMBED=1` to your `.env` file, then `docker compose --profile https up -d`.
+   - *Pi:* run `sudo systemctl edit counterbalance-tls`, add these two lines, save, then `sudo systemctl restart counterbalance-tls`:
+     ```
+     [Service]
+     Environment=CB_ALLOW_EMBED=1
+     ```
+3. In Home Assistant, **Settings, Dashboards, Add dashboard, Webpage**: enter the `https://` address, a title ("Budget") and an icon, and tick **Show in sidebar**. That gives you a page that fills the screen with CounterBalance.
+
+   Or, to put it on a dashboard you already have, make a full-width view: in the dashboard's raw configuration editor, add a view like this.
+
+   ```yaml
+   views:
+     - title: Budget
+       path: budget
+       type: panel
+       cards:
+         - type: iframe
+           url: https://192.168.1.20:8443
+           aspect_ratio: 100%
+   ```
+
+   A `panel` view gives one card the whole screen. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use the above instead.)
+
+**What "allow embedding" changes.** The login cookie is normally restricted so other websites cannot make your browser send requests to the app. With embedding on, that browser protection is relaxed, so the app adds its own check: it rejects any change request that did not come from its own pages. Keep it off unless you use a card, and keep the app on your home network only.
+
+**Where it does not work**
+
+- **Safari and iPad, and Firefox:** they block login cookies inside embedded pages by default, so the card will keep asking for the PIN. Use the button below.
+- **The Home Assistant phone/tablet app, and kiosk apps built on Android's WebView (including Fully Kiosk):** may reject a certificate from your own certificate authority, or block the cookie. We have not tested these. If the card fails there, use the button.
+- Chrome on Android, and Chrome on a computer, are the tested combination.
+
+**The simple fallback: a button that opens it as a full page.** This needs no HTTPS and no embedding, and it works on every device. Add a Button card:
 
 ```yaml
 type: button
@@ -325,14 +368,9 @@ tap_action:
   url_path: http://192.168.1.20:8080
 ```
 
-Tapping it opens CounterBalance as its own full page. Use the browser's back button (or your kiosk browser's home button) to return. This avoids every embedding problem below.
+Tapping it opens CounterBalance as its own page. Use the browser's back button to return to Home Assistant.
 
-**Option 2: embed it as a dashboard in the sidebar.** In Home Assistant: **Settings, Dashboards, Add dashboard, Webpage**, enter the CounterBalance address, a title ("Budget") and an icon, and tick **Show in sidebar**. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use this instead.) Two things can stop this from working:
-
-- **HTTP inside HTTPS is blocked.** If you open Home Assistant over HTTPS (for example through Nabu Casa or your own certificate), the browser refuses to show an `http://` page inside it. Either open Home Assistant over plain HTTP on your home network, or put CounterBalance on HTTPS too (see [HTTPS](#https-and-the-not-secure-warning)) and use its `https://` address.
-- **The PIN screen keeps coming back.** Browsers may refuse to keep the login cookie for a page shown inside a page from another address. If you enter the PIN and the lock screen simply returns, that is the cause. Use Option 1 instead.
-
-**Option 3: one tablet, both apps.** Run Home Assistant's dashboard in Fully Kiosk Browser as the start page, and add a button to open CounterBalance (Option 1). Fully Kiosk also has a Home Assistant integration that lets Home Assistant control the tablet's screen (wake it when someone walks by, turn it off at night), which is a good fit for a kitchen display. Search "Fully Kiosk Browser" in Home Assistant's **Settings, Devices and services, Add integration**.
+**One tablet, both apps.** Run Home Assistant's dashboard in Fully Kiosk Browser as the start page, and add either the card above or the button. Fully Kiosk also has a Home Assistant integration that lets Home Assistant control the tablet's screen (wake it when someone walks by, turn it off at night): search "Fully Kiosk Browser" in **Settings, Devices and services, Add integration**.
 
 Keep CounterBalance's PIN. It is the app's own login and is not connected to your Home Assistant accounts.
 

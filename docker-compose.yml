@@ -11,6 +11,8 @@ services:
     environment:
       # Your time zone, so "today" and due dates roll over at your midnight, not UTC's.
       TZ: ${TZ:-America/Los_Angeles}
+      # Leave empty. Set CB_ALLOW_EMBED=1 only if you show this app inside another page over HTTPS (README: Home Assistant).
+      CB_ALLOW_EMBED: ${CB_ALLOW_EMBED:-}
     volumes:
       - counterbalance-data:/data
 

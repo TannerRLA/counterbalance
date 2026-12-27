@@ -1,5 +1,7 @@
 {
 	auto_https disable_redirects
+	# a browser sends no server name when you type an IP address, so say which certificate to use
+	default_sni {$CB_HOST:localhost}
 }
 
 https://{$CB_HOST:localhost}:8443 {
