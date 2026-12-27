@@ -16,20 +16,21 @@ Two ways to run it:
 | Wi-Fi setup page on the box | No (the host computer is already on your network) | Yes: it opens its own setup network if the Wi-Fi is lost |
 | Jump to | [Docker](#run-it-with-docker) | [Raspberry Pi](#run-it-on-a-raspberry-pi) |
 
-> **Status:** private project, no licence yet (all rights reserved). The Docker setup and the app are tested. The Raspberry Pi installer is written from a unit that runs this same code every day, but it has not yet been run start to finish on a freshly flashed Pi, so read the script before you run it and report anything odd.
+> **Status:** private project, no licence yet (all rights reserved). The app is tested, and the Docker setup has been run on Linux. The Mac, Windows and NAS steps below follow each system's standard settings but have not been run by us, so tell us if a step is out of date. The Raspberry Pi installer is written from a unit that runs this same code every day, but it has not yet been run start to finish on a freshly flashed Pi, so read the script before you run it and report anything odd.
 
 ---
 
 ## Contents
 
 1. [Run it with Docker](#run-it-with-docker)
-2. [Run it on a Raspberry Pi](#run-it-on-a-raspberry-pi)
-3. [First run: Get started](#first-run-get-started)
-4. [Put it on the tablet](#put-it-on-the-tablet)
-5. [HTTPS and the "Not secure" warning](#https-and-the-not-secure-warning)
-6. [Backups, upgrades, removal](#backups-upgrades-removal)
-7. [Troubleshooting](#troubleshooting)
-8. [How it works, and development](#how-it-works-and-development)
+2. [Keep it running: Mac, Windows, Linux, NAS](#keep-it-running-mac-windows-linux-nas)
+3. [Run it on a Raspberry Pi](#run-it-on-a-raspberry-pi)
+4. [First run: Get started](#first-run-get-started)
+5. [Put it on the tablet](#put-it-on-the-tablet)
+6. [HTTPS and the "Not secure" warning](#https-and-the-not-secure-warning)
+7. [Backups, upgrades, removal](#backups-upgrades-removal)
+8. [Troubleshooting](#troubleshooting)
+9. [How it works, and development](#how-it-works-and-development)
 
 ---
 
@@ -54,7 +55,7 @@ This is a private repository, so Git will ask you to sign in (use a GitHub perso
 
 ### 3. Set your time zone
 
-Create a file called `.env` next to `docker-compose.yml`:
+Create a plain text file called `.env` (note the leading dot) next to `docker-compose.yml`. On Windows use Notepad, choose **Save as**, set the type to **All files**, and name it `.env`; do not create it with PowerShell's `echo`, which saves it in a format Docker cannot read.
 
 ```
 TZ=America/Chicago
@@ -81,6 +82,8 @@ The first run builds the image (a minute or two). Then open:
 
 The first screen asks you to **choose a PIN**, then **Get started** walks you through the rest (see [First run](#first-run-get-started)).
 
+Before you rely on it, do the one-time steps for your system in [Keep it running](#keep-it-running-mac-windows-linux-nas) (sleep settings, starting Docker at boot, the firewall).
+
 ### Everyday commands
 
 ```
@@ -94,6 +97,47 @@ docker compose down               # remove the container (data is kept)
 Your data lives in a Docker volume named `counterbalance-data` (the database and photos). It survives restarts, rebuilds and upgrades. `docker compose down -v` **deletes it**, so do not add `-v` unless you mean it.
 
 The container restarts by itself after a reboot (`restart: unless-stopped`) as long as Docker starts at boot.
+
+---
+
+## Keep it running: Mac, Windows, Linux, NAS
+
+CounterBalance only works while the computer running it is awake, on your network, and Docker is running. Do this once for your system. In all cases, find the address your tablet will use and give that computer a fixed address (a "DHCP reservation" or "static lease" in your router's settings) so the address does not change.
+
+### Mac
+
+1. Install Docker Desktop, open it, and in its **Settings, General** turn on **Start Docker Desktop when you sign in**.
+2. **System Settings, Energy** (on a laptop: **Battery, Options**): turn on **Prevent automatic sleeping when the display is off**. A Mac that sleeps stops serving the app.
+3. If the Mac restarts (updates), Docker only starts after someone signs in. For an unattended Mac, turn on automatic login in **System Settings, Users & Groups**, or accept that you sign in after a restart.
+4. Find the address: in Terminal, `ipconfig getifaddr en0` (Wi-Fi) or `en1` (some wired Macs), or look in **System Settings, Network**. The tablet opens `http://THAT-ADDRESS:8080`.
+5. If macOS asks whether Docker may accept incoming connections, choose **Allow**.
+
+### Windows 10 and 11
+
+1. Install Docker Desktop (it will offer to set up WSL 2; accept, and restart if asked). Install [Git for Windows](https://git-scm.com/download/win) if you want to use `git clone`, or use the zip download.
+2. In Docker Desktop **Settings, General**, turn on **Start Docker Desktop when you sign in**.
+3. **Settings, System, Power**: set sleep to **Never** while plugged in. Windows Update restarts can stop Docker until someone signs in; for an unattended PC, set **Active hours** so it restarts overnight.
+4. Run the commands in this guide in **PowerShell** (open it in the CounterBalance folder with **Shift + right-click, Open in Terminal**).
+5. Find the address: `ipconfig` and look for **IPv4 Address** under your Wi-Fi or Ethernet adapter. The tablet opens `http://THAT-ADDRESS:8080`.
+6. If the tablet cannot connect, Windows Defender Firewall is usually blocking it. Open **Windows Security, Firewall & network protection, Allow an app through firewall**, and allow **Docker Desktop** on **Private** networks. Make sure your home network is set to **Private**.
+
+### Linux
+
+1. Install Docker Engine as in step 1 above. Then make it start at boot: `sudo systemctl enable --now docker`.
+2. The container itself restarts automatically (`restart: unless-stopped`), so after that a reboot needs no action.
+3. Find the address: `hostname -I` (use the first one that starts with 192.168 or 10.).
+4. If you use a firewall: Ubuntu `sudo ufw allow 8080/tcp`; Fedora and similar `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`.
+5. A laptop used as a server should not sleep when the lid is closed: set `HandleLidSwitch=ignore` in `/etc/systemd/logind.conf`, then `sudo systemctl restart systemd-logind`.
+
+### NAS (Synology, QNAP, Unraid, TrueNAS and similar)
+
+Most home NAS boxes can run Docker Compose projects. The details differ per brand, so use your NAS's own documentation for the screens. The pattern is the same:
+
+1. Install the NAS's container app (Synology **Container Manager**, QNAP **Container Station**, Unraid's **Compose Manager** plugin, TrueNAS **Apps**).
+2. Copy this whole folder to the NAS (a shared folder is fine) and create a **project** from the `docker-compose.yml` inside it. The project must be allowed to **build** the image from the `Dockerfile`; if your NAS only runs prebuilt images, build it on another computer first or use the Docker route on a computer instead.
+3. Set the environment variables (`TZ` and optionally `CB_PORT`) in the project settings. Make sure the port is not already used by the NAS's own web interface; set `CB_PORT` to something free such as `8085`.
+4. Start the project and open `http://NAS-ADDRESS:PORT` from the tablet. Set the project to start automatically.
+5. Keep the data volume on a storage pool that your NAS backs up, and also download a backup from the app now and then.
 
 ---
 
@@ -232,8 +276,9 @@ HTTPS needs a certificate. On a home network the browser cannot trust one automa
 
 ### Docker
 
+Add a line `CB_HOST=your-computers-name-or-ip` to your `.env` file (Mac or Linux: `echo CB_HOST=your-computers-name-or-ip >> .env`; Windows: add it in Notepad). Then:
+
 ```
-echo CB_HOST=your-computers-name-or-ip >> .env
 docker compose --profile https up -d
 ```
 
