@@ -313,64 +313,52 @@ Wall mounts and stands for tablets are cheap and make a big difference to whethe
 
 ### Using it with Home Assistant
 
-If you already run [Home Assistant](https://www.home-assistant.io/), you can keep the tablet you already have on the wall and put CounterBalance on it too, as a full-screen card. Note that CounterBalance has **no Home Assistant integration yet**: it does not create sensors or notifications there. This is only about showing the app on your Home Assistant dashboard.
+If you already run [Home Assistant](https://www.home-assistant.io/), CounterBalance can be **a tab on your dashboard**, next to your lights and media tabs, using the same tablet you already have on the wall. CounterBalance has no Home Assistant integration (no sensors or notifications); this only shows the app inside a tab.
 
-**Why HTTPS matters here.** A Home Assistant card shows CounterBalance *inside* a Home Assistant page. Browsers are strict about that in two ways, and plain HTTP cannot satisfy either:
+**1. Get CounterBalance onto HTTPS and allow embedding.** A dashboard tab shows CounterBalance *inside* a Home Assistant page, and browsers are strict about that. Plain HTTP cannot work: Home Assistant over HTTPS refuses to show an `http://` page inside it, and even over HTTP the browser drops the PIN login cookie for a page shown inside another address (you type the PIN and the lock screen comes back). So:
 
-1. If you open Home Assistant over HTTPS (Nabu Casa, your own domain), the browser refuses to show an `http://` page inside it ("mixed content").
-2. Even when Home Assistant is on plain HTTP, the browser drops the PIN login cookie for a page shown inside a page from another address. You type the PIN, and the lock screen simply comes back.
+- Turn on [HTTPS](#https-and-the-not-secure-warning) and install its certificate on the tablet. Note the exact address, for example `https://192.168.1.20:8443` (Docker) or `https://counterbalance.local` (Pi). It must match the name you gave the certificate (`CB_HOST` for Docker).
+- Allow embedding:
+  - *Docker:* add `CB_ALLOW_EMBED=1` to your `.env` file, then `docker compose --profile https up -d`.
+  - *Pi:* run `sudo systemctl edit counterbalance-tls`, add these two lines, save, then `sudo systemctl restart counterbalance-tls`:
+    ```
+    [Service]
+    Environment=CB_ALLOW_EMBED=1
+    ```
 
-So embedding needs CounterBalance on **HTTPS**, plus one setting that tells the app it may be embedded. We checked the second point in real Chrome: with the setting off, the login bounces back to the PIN screen; with it on (over HTTPS), the login sticks inside a page from another site.
+**2. Install the iframe card (one time).** The [Ingress webpage card](https://github.com/lovelylain/ha-addon-iframe-card) is a free custom card for Home Assistant that shows a web page in a card. Install it through [HACS](https://hacs.xyz/): **HACS, three-dot menu, Custom repositories**, add `https://github.com/lovelylain/ha-addon-iframe-card` as type **Dashboard**, search for "Ingress webpage card", **Download**, then reload your browser. Its card type is `custom:addon-iframe-card`. (Despite the name, "ingress" only matters for Home Assistant add-ons. For a normal address like ours it behaves exactly like Home Assistant's built-in Webpage card, which is `type: iframe`. If you would rather not install anything, use `type: iframe` in the YAML below instead.)
 
-**Setup**
+**3. Add the tab.** Open your dashboard, three-dot menu, **Edit dashboard**, three-dot menu, **Raw configuration editor**, and add this as another entry under `views:` (keep your existing views). Change `url` to your address from step 1.
 
-1. Turn on [HTTPS](#https-and-the-not-secure-warning) for CounterBalance, and install its certificate on the tablet (and any other device that will view the card). Note the exact `https://` address, for example `https://192.168.1.20:8443` (Docker) or `https://counterbalance.local` (Pi). The address in the card must match the name you gave the certificate (`CB_HOST` for Docker).
-2. Allow embedding.
-   - *Docker:* add `CB_ALLOW_EMBED=1` to your `.env` file, then `docker compose --profile https up -d`.
-   - *Pi:* run `sudo systemctl edit counterbalance-tls`, add these two lines, save, then `sudo systemctl restart counterbalance-tls`:
-     ```
-     [Service]
-     Environment=CB_ALLOW_EMBED=1
-     ```
-3. In Home Assistant, **Settings, Dashboards, Add dashboard, Webpage**: enter the `https://` address, a title ("Budget") and an icon, and tick **Show in sidebar**. That gives you a page that fills the screen with CounterBalance.
+```yaml
+  - type: sections
+    title: Budget
+    path: budget
+    icon: mdi:cash-multiple
+    max_columns: 1
+    top_margin: false
+    sections:
+      - type: grid
+        cards:
+          - type: custom:addon-iframe-card
+            url: https://192.168.1.20:8443
+            aspect_ratio: 150%
+            grid_options:
+              columns: full
+              rows: auto
+```
 
-   Or put it on a dashboard you already have. In that dashboard open the three-dot menu, **Edit dashboard**, three-dot menu again, **Raw configuration editor**, and add this view. Use your own `https://` address for `url`.
-
-   ```yaml
-   views:
-     - title: Budget
-       path: budget
-       icon: mdi:cash-multiple
-       type: panel
-       cards:
-         - type: iframe
-           url: https://192.168.1.20:8443
-           aspect_ratio: 100%
-   ```
-
-   `type: panel` is what makes the card fill the whole screen: a panel view shows exactly one card at full width and height, and the `iframe` card is Home Assistant's "Webpage" card. Leave `aspect_ratio: 100%` as written.
-
-   If you would rather add it as one card among others, in a normal view, use the same card on its own. It then takes the width of its column and a height set by `aspect_ratio` (a larger percentage is taller), so make the percentage large enough to show the whole app, for example:
-
-   ```yaml
-   type: iframe
-   url: https://192.168.1.20:8443
-   aspect_ratio: 150%
-   ```
-
-   You can also add it without YAML: **Edit dashboard, Add card, Webpage**, then paste the address.
-
-   The "ingress" mechanism that Home Assistant add-ons use does not apply, because CounterBalance runs on its own and is not a Home Assistant add-on; the card just needs the address above. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use the above instead.)
+Save, and a **Budget** tab appears in your dashboard header. If you want the app to fill more or less of the screen, change `aspect_ratio`: it is the card's height as a percentage of its width, so a bigger number makes it taller (try 100% to 200% to suit your tablet).
 
 **What "allow embedding" changes.** The login cookie is normally restricted so other websites cannot make your browser send requests to the app. With embedding on, that browser protection is relaxed, so the app adds its own check: it rejects any change request that did not come from its own pages. Keep it off unless you use a card, and keep the app on your home network only.
 
 **Where it does not work**
 
-- **Safari and iPad, and Firefox:** they block login cookies inside embedded pages by default, so the card will keep asking for the PIN. Use the button below.
-- **The Home Assistant phone/tablet app, and kiosk apps built on Android's WebView (including Fully Kiosk):** may reject a certificate from your own certificate authority, or block the cookie. We have not tested these. If the card fails there, use the button.
-- Chrome on Android, and Chrome on a computer, are the tested combination.
+- **Safari and iPad, and Firefox:** they block login cookies inside embedded pages by default, so the tab will keep asking for the PIN. Use the button below.
+- **The Home Assistant phone/tablet app, and kiosk apps built on Android's WebView (including Fully Kiosk):** may reject a certificate from your own certificate authority, or block the cookie. We have not tested these. If the tab fails there, use the button.
+- Chrome on Android and on a computer is the combination to use. We checked the login cookie behaviour in Chrome, inside a page from another address. We have not run the card itself, or Home Assistant, end to end.
 
-**The simple fallback: a button that opens it as a full page.** This needs no HTTPS and no embedding, and it works on every device. Add a Button card:
+**The simple fallback: a button that opens it as a full page.** This needs no HTTPS, no embedding and no extra card, and it works on every device. Add a Button card to any view:
 
 ```yaml
 type: button
@@ -383,7 +371,7 @@ tap_action:
 
 Tapping it opens CounterBalance as its own page. Use the browser's back button to return to Home Assistant.
 
-**One tablet, both apps.** Run Home Assistant's dashboard in Fully Kiosk Browser as the start page, and add either the card above or the button. Fully Kiosk also has a Home Assistant integration that lets Home Assistant control the tablet's screen (wake it when someone walks by, turn it off at night): search "Fully Kiosk Browser" in **Settings, Devices and services, Add integration**.
+**One tablet, both apps.** Run Home Assistant's dashboard in Fully Kiosk Browser as the start page, with the Budget tab above. Fully Kiosk also has a Home Assistant integration that lets Home Assistant control the tablet's screen (wake it when someone walks by, turn it off at night): search "Fully Kiosk Browser" in **Settings, Devices and services, Add integration**.
 
 Keep CounterBalance's PIN. It is the app's own login and is not connected to your Home Assistant accounts.
 
