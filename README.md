@@ -334,12 +334,13 @@ So embedding needs CounterBalance on **HTTPS**, plus one setting that tells the 
      ```
 3. In Home Assistant, **Settings, Dashboards, Add dashboard, Webpage**: enter the `https://` address, a title ("Budget") and an icon, and tick **Show in sidebar**. That gives you a page that fills the screen with CounterBalance.
 
-   Or, to put it on a dashboard you already have, make a full-width view: in the dashboard's raw configuration editor, add a view like this.
+   Or put it on a dashboard you already have. In that dashboard open the three-dot menu, **Edit dashboard**, three-dot menu again, **Raw configuration editor**, and add this view. Use your own `https://` address for `url`.
 
    ```yaml
    views:
      - title: Budget
        path: budget
+       icon: mdi:cash-multiple
        type: panel
        cards:
          - type: iframe
@@ -347,7 +348,19 @@ So embedding needs CounterBalance on **HTTPS**, plus one setting that tells the 
            aspect_ratio: 100%
    ```
 
-   A `panel` view gives one card the whole screen. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use the above instead.)
+   `type: panel` is what makes the card fill the whole screen: a panel view shows exactly one card at full width and height, and the `iframe` card is Home Assistant's "Webpage" card. Leave `aspect_ratio: 100%` as written.
+
+   If you would rather add it as one card among others, in a normal view, use the same card on its own. It then takes the width of its column and a height set by `aspect_ratio` (a larger percentage is taller), so make the percentage large enough to show the whole app, for example:
+
+   ```yaml
+   type: iframe
+   url: https://192.168.1.20:8443
+   aspect_ratio: 150%
+   ```
+
+   You can also add it without YAML: **Edit dashboard, Add card, Webpage**, then paste the address.
+
+   The "ingress" mechanism that Home Assistant add-ons use does not apply, because CounterBalance runs on its own and is not a Home Assistant add-on; the card just needs the address above. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use the above instead.)
 
 **What "allow embedding" changes.** The login cookie is normally restricted so other websites cannot make your browser send requests to the app. With embedding on, that browser protection is relaxed, so the app adds its own check: it rejects any change request that did not come from its own pages. Keep it off unless you use a card, and keep the app on your home network only.
 
