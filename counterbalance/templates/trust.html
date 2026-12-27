@@ -1,0 +1,49 @@
+{% extends "base_bare.html" %}
+{% block body %}
+<style>.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}.step h2{margin:0 0 8px;font-size:20px}
+.step details{border-top:1px solid var(--line);padding:10px 0}.step summary{font-weight:700;cursor:pointer;font-size:17px}.step ol{margin:8px 0 2px 20px;padding:0;line-height:1.5}
+.ok{background:var(--paid-bg);color:var(--paid-ink);padding:10px 14px;border-radius:12px;margin:0 0 14px;font-weight:600}.warn{background:var(--yellow-bg);color:var(--yellow-ink);padding:10px 14px;border-radius:12px;margin:0 0 14px;font-weight:600}
+.qrbox{background:#fff;padding:6px;border-radius:10px;width:150px;height:150px;flex:none}.qrbox svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}</style>
+<h1>Secure connection</h1>
+<p class="lead">HTTPS keeps the PIN and your numbers private on your Wi-Fi, and gets rid of the "not secure" warning. Each phone, tablet and computer needs to trust this app's certificate once.</p>
+{% if not have_ca %}
+<div class="warn">HTTPS is not set up on this copy of {{ brand }} yet. See "HTTPS" in the README (Docker: run <b>./start.sh</b>; Raspberry Pi: the installer does it).</div>
+{% else %}
+{% if secure %}<div class="ok">This page is on a secure connection. If your browser still shows a warning, finish the steps below on this device.</div>
+{% elif mine %}<div class="warn">This page is not secure. Open the secure address instead: <a href="{{ mine }}">{{ mine }}</a> (it will warn until you finish step 1 on this device).</div>
+{% elif not local %}<div class="warn">This page is not secure, and the address you used ({{ host }}) is not on the certificate. {% if addrs %}Use one of the secure addresses in step 3.{% endif %}</div>{% endif %}
+<div class="step"><h2>1. Install the certificate on this device</h2>
+ <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+  <div style="flex:1;min-width:200px"><a class="btn big" href="{{ url_for('trust_ca') }}" style="display:inline-block">Download the certificate</a>
+  <p class="lead" style="font-size:.9rem;margin:10px 0 0">One small file. It only works for addresses inside your home network, so it cannot be used to impersonate a real website.</p></div>
+  {% if qr %}<div style="text-align:center"><div class="qrbox">{{ qr }}</div><div style="font-size:.8rem;color:var(--mute);margin-top:4px">On another device,<br>scan this to get here</div></div>{% endif %}
+ </div></div>
+<div class="step"><h2>2. Turn it on (pick your device)</h2>
+ <details><summary>Android phone or tablet</summary><ol>
+  <li>Download the certificate above (a screen lock must be set on the device).</li>
+  <li>Open <b>Settings</b> and search for <b>CA certificate</b> (usually Security, then Encryption and credentials, then Install a certificate).</li>
+  <li>Choose <b>CA certificate</b>, tap <b>Install anyway</b>, then pick the file <b>counterbalance-ca.crt</b> from Downloads.</li>
+  <li>Close and reopen the browser or app.</li></ol></details>
+ <details><summary>iPhone or iPad</summary><ol>
+  <li>Open this page in <b>Safari</b> and tap Download, then <b>Allow</b>.</li>
+  <li><b>Settings</b>, then the new <b>Profile Downloaded</b> line at the top, then <b>Install</b>.</li>
+  <li><b>Settings, General, About, Certificate Trust Settings</b>: switch on <b>CounterBalance Local CA</b>.</li></ol></details>
+ <details><summary>Mac</summary><ol>
+  <li>Double-click the downloaded file. Keychain Access opens; add it to the <b>login</b> keychain.</li>
+  <li>Double-click <b>CounterBalance Local CA</b>, open <b>Trust</b>, and set "When using this certificate" to <b>Always Trust</b>.</li>
+  <li>Close Keychain Access (it asks for your Mac password) and restart the browser.</li></ol></details>
+ <details><summary>Windows</summary><ol>
+  <li>Double-click the downloaded file, choose <b>Install Certificate</b>, then <b>Local Machine</b>.</li>
+  <li>Pick <b>Place all certificates in the following store</b>, browse to <b>Trusted Root Certification Authorities</b>, and finish.</li>
+  <li>Restart the browser. (Firefox keeps its own list: Settings, Privacy and Security, Certificates, View Certificates, Authorities, Import.)</li></ol></details>
+ <details><summary>Home Assistant app</summary><ol>
+  <li>Install the certificate in Android as above. The Home Assistant app uses the same list.</li>
+  <li>Use the HTTPS address in the dashboard card (the README, "Using it with Home Assistant").</li></ol></details>
+</div>
+<div class="step"><h2>3. Open the secure address</h2>
+ {% if addrs %}<ul style="margin:6px 0 0 18px;line-height:1.7">{% for a in addrs %}<li><a href="{{ a }}">{{ a }}</a></li>{% endfor %}</ul>
+ <p class="lead" style="font-size:.9rem;margin:8px 0 0">Any of these works. Names ending in <b>.local</b> keep working if the computer's number changes. If your device's address is not listed, it is added the next time {{ brand }} starts (Docker: run <b>./start.sh</b> again).</p>
+ {% else %}<p class="lead">No addresses are listed yet.</p>{% endif %}</div>
+{% endif %}
+<p class="lead" style="font-size:.9rem"><a href="{{ url_for('index') }}">&lsaquo; Back to {{ brand }}</a></p>
+{% endblock %}

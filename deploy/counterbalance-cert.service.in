@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep the CounterBalance certificate matching this Pi's addresses
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh __APP_DIR__/deploy/cert_watch.sh __USER__ __APP_DIR__ __DATA_DIR__

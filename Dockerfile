@@ -6,12 +6,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     CB_MODE=docker CB_DB=/data/counterbalance.db \
     APP_NAME=CounterBalance APP_SHORT=Counter
 
-RUN useradd --create-home --uid 10001 counterbalance && mkdir /data && chown counterbalance:counterbalance /data
+# openssl is only for cert/ensure_cert.sh, which makes the HTTPS certificate (the "certs" service in docker-compose.yml)
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 counterbalance && mkdir /data /tls /ca && chown counterbalance:counterbalance /data /tls /ca
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY counterbalance counterbalance
 COPY run.py .
+COPY cert cert
 
 USER counterbalance
 VOLUME /data

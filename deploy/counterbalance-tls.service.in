@@ -7,7 +7,11 @@ Wants=network-online.target
 User=__USER__
 WorkingDirectory=__APP_DIR__
 Environment=CB_DB=__DATA_DIR__/counterbalance.db
+Environment=CB_TLS_DIR=__DATA_DIR__/tls
+Environment=CB_HTTPS_PORT=443
 __MODE_LINE__
+# make sure the certificate matches this Pi's current name and addresses before serving
+ExecStartPre=/bin/sh __APP_DIR__/cert/ensure_cert.sh __DATA_DIR__/tls
 ExecStart=__APP_DIR__/.venv/bin/gunicorn -w 1 --threads 2 -b 0.0.0.0:443 --certfile __DATA_DIR__/tls/server.crt --keyfile __DATA_DIR__/tls/server.key --access-logfile - run:app
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=always

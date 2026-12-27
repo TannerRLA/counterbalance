@@ -67,21 +67,30 @@ Use [your own zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_
 |---|---|---|
 | `TZ` | `America/Los_Angeles` | Your time zone |
 | `CB_PORT` | `8080` | The port the app listens on |
-| `CB_HOST` | `localhost` | The name you type for HTTPS (see below) |
+| `CB_HOSTS` | (set by `./start.sh`) | Names and addresses the HTTPS certificate covers, comma separated (see [HTTPS](#https-and-the-not-secure-warning)) |
+| `CB_HOSTS_EXTRA` | empty | More names or addresses for `./start.sh` to add |
 | `CB_ALLOW_EMBED` | off | Set to `1` only to show the app inside a page on a *different address* over HTTPS, such as Home Assistant on another computer (see [Home Assistant](#using-it-with-home-assistant), Case B). Not needed for the usual same-computer setup |
 
 ### 4. Start it
+
+**Mac or Linux (recommended: includes HTTPS):**
+
+```
+./start.sh
+```
+
+It finds the computer's name and address, makes a certificate for them, and starts everything. **Windows**, or if you want plain HTTP only:
 
 ```
 docker compose up -d
 ```
 
-The first run builds the image (a minute or two). Then open:
+(For HTTPS on Windows, see [HTTPS](#https-and-the-not-secure-warning).) The first run builds the image (a minute or two). Then open:
 
 - On the computer itself: `http://localhost:8080`
 - From a tablet or phone on the same Wi-Fi: `http://<computer-name-or-IP>:8080` (find the address in the computer's network settings, for example `http://192.168.1.20:8080`)
 
-The first screen asks you to **choose a PIN**, then **Get started** walks you through the rest (see [First run](#first-run-get-started)).
+The first screen asks you to **choose a PIN**, then **Get started** walks you through the rest (see [First run](#first-run-get-started)). To get rid of the "Not secure" warning on phones and tablets, open **Settings, Secure connection** (or `/trust`) once on each device.
 
 Before you rely on it, do the one-time steps for your system in [Keep it running](#keep-it-running-mac-windows-linux-nas) (sleep settings, starting Docker at boot, the firewall).
 
@@ -198,7 +207,7 @@ It is safe to run again later: it updates the code and never touches your data. 
 
 ### 4. Open it
 
-On a phone or tablet on the same Wi-Fi go to **`http://counterbalance.local`**. Choose a PIN, then follow [Get started](#first-run-get-started).
+On a phone or tablet on the same Wi-Fi go to **`http://counterbalance.local`**. Choose a PIN, then follow [Get started](#first-run-get-started). For HTTPS (no "Not secure" warning), open **`http://counterbalance.local/trust`** once on each device and follow the steps; after that use `https://counterbalance.local`.
 
 ### The Wi-Fi setup hotspot (default install)
 
@@ -218,9 +227,9 @@ While the hotspot is up it retries the saved Wi-Fi every 3 minutes, so it recove
 - **After a router or Wi-Fi password change** the Pi cannot join by itself; it opens the setup network so you can type the new password.
 - The Pi only supports **2.4 GHz** Wi-Fi. If your router puts 2.4 GHz and 5 GHz under one name, that is fine; if they have separate names, choose the 2.4 GHz one.
 
-### Optional: HTTPS on the Pi
+### HTTPS on the Pi
 
-See [HTTPS](#https-and-the-not-secure-warning) below.
+The installer sets this up for you (skip it with `--no-tls`). See [HTTPS](#https-and-the-not-secure-warning) below.
 
 ### Updating the Pi
 
@@ -333,7 +342,7 @@ If you already run [Home Assistant](https://www.home-assistant.io/), CounterBala
 **1. Pick your case.**
 
 - **Case A (most people): Home Assistant opens over plain `http://` and runs on the same computer as CounterBalance (Docker).** Nothing to turn on, no certificate, no setting. Browsers treat a different *port* on the same address as the same site, so the PIN login works inside the tab. Do the three steps below.
-- **Case B: CounterBalance is on a different computer than Home Assistant (for example the Raspberry Pi), or Home Assistant is opened over `https://`.** An `https://` page refuses to show an `http://` page inside it, and a different address counts as a different site, which drops the login cookie. You need [HTTPS](#https-and-the-not-secure-warning) and embedding switched on:
+- **Case B: CounterBalance is on a different computer than Home Assistant (for example the Raspberry Pi), or Home Assistant is opened over `https://`.** An `https://` page refuses to show an `http://` page inside it, and a different address counts as a different site, which drops the login cookie. You need [HTTPS](#https-and-the-not-secure-warning) (install the certificate on each tablet first, via `/trust`) and embedding switched on:
   - *Docker:* add `CB_ALLOW_EMBED=1` to your `.env` file, then `docker compose --profile https up -d`.
   - *Pi:* run `sudo systemctl edit counterbalance-tls`, add these two lines, save, then `sudo systemctl restart counterbalance-tls`:
     ```
@@ -342,7 +351,7 @@ If you already run [Home Assistant](https://www.home-assistant.io/), CounterBala
     ```
   Then use your `https://` address as the card `url` in step 3 instead of the `/local/...` one, and read "Where it does not work" below. If that is too much, use the button at the end of this section.
 
-**Case A, one-time file (this is what makes it survive an address change).** Copy `home_assistant/counterbalance_card.html` from this folder into the `www` folder inside your Home Assistant configuration folder (create `www` if it does not exist; the first time you create it, restart Home Assistant). Home Assistant then serves it at `/local/counterbalance_card.html`. The page only does one thing: it shows CounterBalance inside the card, on whatever address Home Assistant itself was opened with. So if your computer's IP address changes, or you switch to a `.local` name, the tab keeps working and you edit nothing. If you changed `CB_PORT`, open the file and change `PORT` to match. (If the computer's address changes, the Home Assistant app on your tablet needs the new address anyway, since it has the old one saved; reserving the address in your router avoids that, but it is not required for CounterBalance.)
+**Case A, one-time file (this is what makes it survive an address change).** Copy `home_assistant/counterbalance_card.html` from this folder into the `www` folder inside your Home Assistant configuration folder (create `www` if it does not exist; the first time you create it, restart Home Assistant). Home Assistant then serves it at `/local/counterbalance_card.html`. The page only does one thing: it shows CounterBalance inside the card, on whatever address Home Assistant itself was opened with. So if your computer's IP address changes, or you switch to a `.local` name, the tab keeps working and you edit nothing. If you changed `CB_PORT`, open the file and change `PORT` to match. (For HTTPS, set `SCHEME` to `"https"` and `PORT` to `8443`; that is Case B below.) (If the computer's address changes, the Home Assistant app on your tablet needs the new address anyway, since it has the old one saved; reserving the address in your router avoids that, but it is not required for CounterBalance.)
 
 **2. Install the iframe card (one time).** The [Ingress webpage card](https://github.com/lovelylain/ha-addon-iframe-card) is a free custom card for Home Assistant that shows a web page in a card. Install it through [HACS](https://hacs.xyz/): **HACS, three-dot menu, Custom repositories**, add `https://github.com/lovelylain/ha-addon-iframe-card` as type **Dashboard**, search for "Ingress webpage card", **Download**, then reload your browser. Its card type is `custom:addon-iframe-card`. (Despite the name, "ingress" only matters for Home Assistant add-ons. For a normal address like ours it behaves exactly like Home Assistant's built-in Webpage card, which is `type: iframe`. If you would rather not install anything, use `type: iframe` in the YAML below instead.)
 
@@ -398,48 +407,38 @@ Keep CounterBalance's PIN. It is the app's own login and is not connected to you
 
 ## HTTPS and the "Not secure" warning
 
-HTTPS needs a certificate. On a home network the browser cannot trust one automatically, so you make a small private "certificate authority" once and install **its public certificate** on each tablet and computer once. After that you get the padlock and the full-screen app. Nothing is sent outside your house.
+Your tablet and phone are on your own Wi-Fi, and CounterBalance never talks to the internet. Plain `http://` is fine for that, but browsers label it **Not secure**, a phone may ask "are you sure?" before sending your PIN, and Chrome will not install the app full-screen. HTTPS fixes all of that.
+
+**How it works, in one paragraph.** HTTPS needs a certificate that your devices trust. A public certificate cannot be issued for a name like `counterbalance.local` or an address like `192.168.1.20`, so CounterBalance makes its **own small certificate authority** the first time it starts, and a certificate for the computer's name and addresses. Each phone, tablet and computer needs to trust that authority **once**, by installing one small file. After that, every address on the certificate just works, with the padlock.
+
+**What the authority can and cannot do.** It is limited by the certificate itself to `.local` names, `localhost` and private home-network addresses (10.x, 172.16-31.x, 192.168.x, 100.64-127.x). Even if someone stole its key they could not use it to impersonate a real website. Its private key never leaves your computer or Pi.
 
 ### Docker
 
-Add a line `CB_HOST=your-computers-name-or-ip` to your `.env` file (Mac or Linux: `echo CB_HOST=your-computers-name-or-ip >> .env`; Windows: add it in Notepad). Then:
+**Mac or Linux:** `./start.sh`. It writes your computer's name and address into `.env` as `CB_HOSTS`, makes the certificate, and starts the containers. Run it again if the computer's address changes (or use the `.local` name, which does not change). Add more names or addresses with `CB_HOSTS_EXTRA=name.local,192.168.1.30` in `.env`.
+
+**Windows:** put this in `.env` (Notepad), using your computer's name and address (`ipconfig` shows the address), then start it:
 
 ```
-docker compose --profile https up -d
+CB_HOSTS=my-pc.local,192.168.1.20
+docker compose --profile https up -d --build
 ```
 
-Open `https://<CB_HOST>:8443`. The certificate is made by a small Caddy container. Export its root certificate and install it on your devices:
-
-```
-docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./counterbalance-root.crt
-```
-
-- **Android tablet or phone:** copy the file to the device, then Settings, search **CA certificate**, install it. (It lives in Android Settings, not Chrome's settings. A screen lock must be set first.)
-- **Mac:** double-click the file, add it to the Keychain, open it, expand Trust and choose Always Trust.
-- **Windows:** double-click, Install Certificate, Local Machine, "Trusted Root Certification Authorities".
-
-Then reload the page. The padlock should show.
+Then open `https://<name>.local:8443`.
 
 ### Raspberry Pi
 
-Do these on **your computer** (Mac or Linux with `openssl`), not on the Pi:
+Nothing to do: `deploy/install_pi.sh` makes the authority and the certificate, serves HTTPS on port 443, and checks every 15 minutes that the certificate still matches the Pi's name and address (if your router gives it a new address, it makes a new certificate by itself). Use `--no-tls` to leave HTTPS out.
 
-```
-deploy/make_cert.sh ~/counterbalance-ca ./tls counterbalance.local
-scp tls/server.crt tls/server.key YOURUSER@counterbalance.local:counterbalance-data/tls/   # make the folder first: ssh ... mkdir -p counterbalance-data/tls
-```
+### Trust it on each device (once)
 
-Install `~/counterbalance-ca/ca.crt` on each device as described above. Keep `ca.key` private. Then on the Pi:
+On each phone, tablet and computer open **`/trust`** in the app (Docker: `http://<name>.local:8080/trust`, Pi: `http://counterbalance.local/trust`), or **Settings, Secure connection**. The page has the download, a QR code so you can open it from another device, and step-by-step instructions for Android, iPhone and iPad, Mac and Windows. Then use the `https://` address it shows. Firefox keeps its own list of authorities (the page says where).
 
-```
-cd ~/counterbalance && sudo sh deploy/install_tls.sh
-```
-
-Use `--no-wifi` on that command too if you installed with `--no-wifi`. Open `https://counterbalance.local`. Port 80 stays available for the Wi-Fi setup page.
+Keep `/trust` in mind if you replace a tablet or buy a phone: a new device needs the same one-time step.
 
 ### Why not a "real" certificate?
 
-Public certificate authorities will not issue certificates for names like `counterbalance.local` or private addresses. A private authority that you install on your own devices is the standard answer for a home network.
+Public certificate authorities will not issue certificates for names like `counterbalance.local` or private addresses. If you own a domain name, you can use a real certificate instead (for example, put a reverse proxy such as Caddy or nginx in front with a Let's Encrypt certificate for a name that points at your computer's private address), and nobody needs to install anything. That needs a domain and a little DNS work, so it is not the default.
 
 ---
 

@@ -56,7 +56,7 @@
  if(framed)ok('c_sec',true,'Not needed here. This page is shown inside another app (such as Home Assistant), which is what you open.');
  else if(location.protocol==='https:'&&window.isSecureContext)ok('c_sec',true,'Yes. You can install the app to the home screen.');
  else if(location.protocol==='https:')ok('c_sec',false,'The page is HTTPS but the browser does not trust the certificate yet. Install the certificate (see the setup guide), then reload.');
- else ok('c_sec',null,'Not secure (plain http). It works, but Chrome cannot install it as a full-screen app until you use https and trust its certificate.');
+ else {ok('c_sec',null,'Not secure (plain http). It works, but Chrome cannot install it as a full-screen app until you use https and trust its certificate.');document.getElementById('c_sec').insertAdjacentHTML('beforeend',' <a href="/trust">Set up a secure connection</a>')}
 })();
 </script>
 

@@ -1,14 +1,14 @@
 {
-	auto_https disable_redirects
-	# a browser sends no server name when you type an IP address, so say which certificate to use
-	default_sni {$CB_HOST:localhost}
+	# the certificate comes from cert/ensure_cert.sh (the "certs" service), not from Caddy
+	auto_https off
 	# HTTP/3 needs a UDP port that docker-compose does not publish; advertising it makes browsers fail on their 2nd visit
 	servers {
 		protocols h1 h2
 	}
 }
 
-https://{$CB_HOST:localhost}:8443 {
-	tls internal
+# one catch-all site: the same certificate answers for every name and address it covers
+https://:8443 {
+	tls /tls/server.crt /tls/server.key
 	reverse_proxy counterbalance:8080
 }

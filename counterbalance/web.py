@@ -12,6 +12,7 @@ from flask import Flask, Response, abort, g, jsonify, redirect, render_template,
 from . import projection, service as svc, support, wifi
 from .auth import init_auth, secret_key
 from .company import init_company
+from .trust import init_trust
 from .db import connect
 
 
@@ -44,6 +45,7 @@ def create_app(db_path=None, today=None):
 
     init_auth(app, lambda: db(), wifi)
     init_company(app, lambda: db())
+    init_trust(app)
     app.jinja_env.globals["brand"] = app.config["APP_NAME"]
     app.jinja_env.filters["usd"] = svc.dollars
     app.jinja_env.filters["usds"] = lambda c: ("-" if c < 0 else "") + svc.dollars(abs(c))

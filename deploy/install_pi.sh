@@ -2,15 +2,18 @@
 # Install CounterBalance on a Raspberry Pi (or any Debian/Ubuntu machine). Run from the downloaded folder:
 #     sudo sh deploy/install_pi.sh                 normal install (with the Wi-Fi setup hotspot)
 #     sudo sh deploy/install_pi.sh --no-wifi       wired / no Wi-Fi setup features
+#     sudo sh deploy/install_pi.sh --no-tls        skip HTTPS (plain http on port 80 only)
 #     sudo sh deploy/install_pi.sh --user NAME     run the app as NAME (default: the user who typed sudo)
 # Safe to run again: it updates the code and restarts the service, and never touches your data.
 set -eu
 
 WIFI=1
+TLS=1
 APP_USER="${SUDO_USER:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-wifi) WIFI=0 ;;
+    --no-tls) TLS=0 ;;
     --user) APP_USER="${2:-}"; shift ;;
     *) echo "Unknown option: $1"; exit 2 ;;
   esac
@@ -34,7 +37,7 @@ DATA_DIR="$HOME_DIR/counterbalance-data"
 echo "Installing for user $APP_USER: program in $APP_DIR, your data in $DATA_DIR"
 
 apt-get update -qq
-apt-get install -y -qq python3-venv rsync
+apt-get install -y -qq python3-venv rsync openssl
 
 if [ "$SRC" != "$APP_DIR" ]; then
   mkdir -p "$APP_DIR"
@@ -60,6 +63,15 @@ if [ "$WIFI" = 1 ]; then
   install -m 644 "$APP_DIR/deploy/counterbalance-captive.conf" /etc/NetworkManager/dnsmasq-shared.d/counterbalance-captive.conf
   UNITS="$UNITS counterbalance-wifi"
 fi
+if [ "$TLS" = 1 ]; then
+  # HTTPS: a private certificate authority made on this Pi (it can only sign .local names and home-network addresses),
+  # a certificate for this Pi's name and addresses, and a timer that renews it if the address changes.
+  runuser -u "$APP_USER" -- sh "$APP_DIR/cert/ensure_cert.sh" "$DATA_DIR/tls" >/dev/null
+  render "$APP_DIR/deploy/counterbalance-tls.service.in" /etc/systemd/system/counterbalance-tls.service
+  render "$APP_DIR/deploy/counterbalance-cert.service.in" /etc/systemd/system/counterbalance-cert.service
+  install -m 644 "$APP_DIR/deploy/counterbalance-cert.timer" /etc/systemd/system/counterbalance-cert.timer
+  UNITS="$UNITS counterbalance-tls counterbalance-cert.timer"
+fi
 systemctl daemon-reload
 # shellcheck disable=SC2086
 systemctl enable $UNITS >/dev/null 2>&1
@@ -71,5 +83,8 @@ systemctl is-active $UNITS
 
 echo
 echo "Done. Open  http://$(hostname).local  (or http://$(hostname -I | awk '{print $1}')) from a phone or tablet on the same Wi-Fi."
+if [ "$TLS" = 1 ]; then
+  echo "For HTTPS, open http://$(hostname).local/trust on each phone, tablet and computer once and follow the steps. After that use https://$(hostname).local"
+fi
 [ "$WIFI" = 1 ] && echo "The setup hotspot name and password are in $DATA_DIR/hotspot.json once the app has run."
 exit 0

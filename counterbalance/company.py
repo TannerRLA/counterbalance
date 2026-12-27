@@ -4,12 +4,10 @@ import os
 import time
 from urllib.parse import urlsplit
 
-from markupsafe import Markup
-
 from flask import abort, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.security import check_password_hash
 
-from . import photos, service as svc
+from . import photos, qr, service as svc
 
 COMPANY_OK = {"company", "company_photos", "company_exit", "company_on", "photo_file", "logout", "static", "healthz"}
 
@@ -32,20 +30,13 @@ def init_company(app, db):
             return None
         return request.host_url.rstrip("/") + url_for("photos_add")
 
-    def qr_svg(text):
-        try:
-            import segno
-        except ImportError:                                     # the address is still shown as text
-            return None
-        return Markup(segno.make(text, error="m").svg_inline(scale=1, border=1, omitsize=True, dark="#000000", light="#ffffff"))
-
     @app.route("/photos")
     def photos_page():
         con = db()
         rows = con.execute("SELECT * FROM photos ORDER BY id DESC").fetchall()
         addr = phone_address()
         return render_template("photos.html", rows=rows, total=sum(r["bytes"] for r in rows), limit=photos.MAX_PHOTOS, page="settings",
-                               phone_url=addr, qr=qr_svg(addr) if addr else None)
+                               phone_url=addr, qr=qr.svg(addr) if addr else None)
 
     @app.route("/photos/add")
     def photos_add():

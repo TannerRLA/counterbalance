@@ -11,28 +11,49 @@ services:
     environment:
       # Your time zone, so "today" and due dates roll over at your midnight, not UTC's.
       TZ: ${TZ:-America/Los_Angeles}
-      # Leave empty. Set CB_ALLOW_EMBED=1 only if you show this app inside another page over HTTPS (README: Home Assistant).
+      # Leave empty. Set CB_ALLOW_EMBED=1 only if you show this app inside a page on a different address over HTTPS (README: Home Assistant).
       CB_ALLOW_EMBED: ${CB_ALLOW_EMBED:-}
+      # Lets the app's /trust page show the secure addresses and the certificate to install (see README: HTTPS).
+      CB_TLS_DIR: /tls
+      CB_HTTP_PORT: ${CB_PORT:-8080}
+      CB_HTTPS_PORT: "8443"
     volumes:
       - counterbalance-data:/data
+      - counterbalance-tls:/tls:ro
 
-  # Optional: HTTPS on port 8443 with a certificate from a local CA that Caddy makes for you.
-  #   docker compose --profile https up -d      then open  https://<CB_HOST>:8443
-  # Tablets must trust Caddy's root certificate once (see README) for the padlock and the full-screen app install.
+  # Optional HTTPS: run ./start.sh (Mac/Linux), or  docker compose --profile https up -d  after setting CB_HOSTS in .env.
+  # "certs" makes a private certificate authority (once) and a certificate for every name and address in CB_HOSTS, then
+  # exits. The authority's private key lives in its own volume that nothing else can read.
+  certs:
+    profiles: ["https"]
+    build: .
+    image: counterbalance:latest
+    restart: "no"
+    command: ["sh", "/app/cert/ensure_cert.sh", "/tls"]
+    environment:
+      CB_HOSTS: ${CB_HOSTS:-}
+      CB_DETECT: "0"
+      CB_CA_DIR: /ca
+    volumes:
+      - counterbalance-tls:/tls
+      - counterbalance-ca:/ca
+
   caddy:
     profiles: ["https"]
     image: caddy:2
     restart: unless-stopped
     ports:
       - "8443:8443"
-    environment:
-      CB_HOST: ${CB_HOST:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
+      - counterbalance-tls:/tls:ro
     depends_on:
-      - counterbalance
+      certs:
+        condition: service_completed_successfully
+      counterbalance:
+        condition: service_started
 
 volumes:
   counterbalance-data:
-  caddy-data:
+  counterbalance-tls:
+  counterbalance-ca:
