@@ -16,7 +16,7 @@ Two ways to run it:
 | Wi-Fi setup page on the box | No (the host computer is already on your network) | Yes: it opens its own setup network if the Wi-Fi is lost |
 | Jump to | [Docker](#run-it-with-docker) | [Raspberry Pi](#run-it-on-a-raspberry-pi) |
 
-> **Status:** private project, no licence yet (all rights reserved). The app is tested, and the Docker setup has been run on Linux. The Mac, Windows and NAS steps below follow each system's standard settings but have not been run by us, so tell us if a step is out of date. The Raspberry Pi installer is written from a unit that runs this same code every day, but it has not yet been run start to finish on a freshly flashed Pi, so read the script before you run it and report anything odd.
+> **Status:** private project, no licence yet (all rights reserved). The app is tested, and the Docker setup has been run on Linux. The Mac, Windows, NAS, tablet-kiosk and Home Assistant steps follow each product's standard settings but have not been run by us, so tell us if a step is out of date. The Raspberry Pi installer is written from a unit that runs this same code every day, but it has not yet been run start to finish on a freshly flashed Pi, so read the script before you run it and report anything odd.
 
 ---
 
@@ -261,12 +261,80 @@ Three days before each payday a yellow **Update pay** banner appears on every pa
 
 ## Put it on the tablet
 
-1. Open the address in **Chrome** on the tablet.
-2. For the best experience use [HTTPS](#https-and-the-not-secure-warning), then Chrome menu, **Install app**. It opens full screen like a normal app.
-3. Set a **screen lock** on the tablet and turn the screen timeout up so alerts can sound.
-4. Optional (Android): pin the app (Settings, Security, App pinning) so it stays on screen.
+CounterBalance works in any modern browser, so almost any tablet or touch screen will do. The goal for a kitchen-counter device is simple: the page stays open, the screen stays on, and nobody can wander off into other apps by accident. This section covers the basics, then Android kiosk options, then other devices, then Home Assistant.
 
-On plain HTTP the app works fine, but Chrome only offers a shortcut instead of a full-screen install, and shows "Not secure" in the address bar.
+### The basics (any tablet)
+
+1. Open the address in **Chrome** (or the device's main browser).
+2. For the best experience use [HTTPS](#https-and-the-not-secure-warning), then Chrome menu, **Install app** (or **Add to Home screen**). It then opens full screen like a normal app, with no address bar. On plain HTTP the app works fine, but Chrome only offers a shortcut that opens in a normal browser tab, and shows "Not secure" in the address bar.
+3. Keep it **plugged in** and the **screen awake** (see below). Alerts can only be seen and heard if the screen is on.
+4. **Tap the screen once after every restart** if you want sound. Browsers block audio until someone has touched the page.
+
+**Keeping the screen on (Android):** Settings, Display, **Screen timeout**: set the longest option. Then turn on Developer options (Settings, About tablet, tap **Build number** seven times), and in Settings, System, Developer options enable **Stay awake** (while charging). A tablet that is plugged in 24/7 is fine, but if your tablet offers a battery protection or charge limit setting (many do, under Battery), turn it on to be kind to the battery.
+
+### Android: pin the app (built in, free)
+
+Screen pinning locks the tablet to one app until you unpin it. It is the simplest option and needs nothing extra.
+
+1. Install CounterBalance from Chrome as described above, so it has its own icon and opens without browser controls.
+2. Turn pinning on: Settings, Security (or Security and privacy, More security settings), **App pinning** (some tablets call it **Pin windows**). Also turn on **Ask for PIN before unpinning**.
+3. Open CounterBalance, open the recent apps screen (swipe up and hold, or the square button), tap the app's icon at the top of its card, and choose **Pin**.
+4. To unpin: with gesture navigation swipe up and hold; with buttons hold **Back** and **Overview** together. It asks for the tablet's PIN.
+
+Limits: pinning does not restart the app after a reboot, does not keep the screen awake by itself, and does not recover the page if it crashes. The tablet's lock-screen PIN is your protection against someone unpinning it. Menu names differ between makers (Samsung, Lenovo, Pixel), so search the Settings app for "pin".
+
+### Android: a kiosk browser (more robust)
+
+A kiosk browser is an app whose whole job is showing one web page. [Fully Kiosk Browser](https://www.fully-kiosk.com/) is a popular one for exactly this use. Free in basic form, with a one-time paid licence per tablet for the advanced features (check the current price on their site).
+
+1. Install **Fully Kiosk Browser** from the Play Store.
+2. In its settings, **Web Content Settings, Start URL**: enter your CounterBalance address (for example `http://192.168.1.20:8080`).
+3. **Device Management**: turn on **Keep Screen On**, and (if licensed) **Launch on Boot** so it comes back after a power cut.
+4. **Kiosk Mode**: turn on **Kiosk Mode** and set a **Kiosk exit PIN**, so only you can leave it. Optional: hide the status bar and navigation bar.
+5. **Web Auto Reload**: turn on **Reload on Network Reconnect** so the page recovers after a Wi-Fi blip.
+6. Look in Web Content Settings for an **autoplay** option and allow it, so alert chimes can play without a tap (the name varies by version).
+
+Which settings are free and which need the licence changes over time, so check them on your own tablet. Other kiosk apps exist; any one that opens a fixed URL, stays on, and has an exit PIN will do.
+
+### Which tablet?
+
+Any of these works:
+
+- **An Android tablet** with a current Chrome. This is the easiest path, and the one this guide is written around. The author used [this Android tablet from Amazon](https://www.amazon.com/dp/B0DWJXGM7Q) with this app. Any similar 8 to 11 inch Android tablet is fine; you do not need a fast one.
+- **A cheap tablet is fine, but pick one that gets security updates** and has enough storage for Chrome to stay current. A tablet that is stuck on a years-old browser will eventually fail to load the app.
+- **An iPad or iPhone:** Safari, Share, **Add to Home Screen**, then lock it to the app with **Guided Access** (Settings, Accessibility, Guided Access; triple-click the side or home button to start). Sound needs one tap after each restart.
+- **A Fire tablet:** it runs Fire OS, which has no Google Play Store by default, so use the Silk browser's **Add to Home screen**, or install Fully Kiosk Browser from the Amazon Appstore.
+- **A Windows touch screen or laptop:** Edge, menu, **Apps, Install this site as an app**. To lock the device to it, use Windows **Assigned Access** (Settings, Accounts, Other users, **Set up a kiosk**) with Edge in kiosk mode.
+- **A Chromebook:** Chrome, menu, **Cast, save and share, Install page as app**. Managed kiosk mode needs a school or business admin account; for a home device, just install the app and keep it open.
+- **Any monitor with a Raspberry Pi or mini PC behind it:** run Chromium full screen. For example: `chromium-browser --kiosk --noerrdialogs --disable-infobars http://192.168.1.20:8080` (on newer Raspberry Pi OS the command is `chromium`). Add that line to the desktop session's autostart so it opens at boot.
+
+Wall mounts and stands for tablets are cheap and make a big difference to whether the family actually uses it.
+
+### Using it with Home Assistant
+
+If you already run [Home Assistant](https://www.home-assistant.io/), you can keep the tablet you already have on the wall and put CounterBalance on it too. Note that CounterBalance has **no Home Assistant integration yet**: it does not create sensors or notifications there. This is only about showing the app on your Home Assistant tablet. The steps below use standard Home Assistant features but have not been tested by us against a live Home Assistant, so adjust to your version.
+
+**Option 1: a button that opens it as a full page (most reliable).** Add a Button card to a dashboard and give it a URL action:
+
+```yaml
+type: button
+name: Budget
+icon: mdi:cash-multiple
+tap_action:
+  action: url
+  url_path: http://192.168.1.20:8080
+```
+
+Tapping it opens CounterBalance as its own full page. Use the browser's back button (or your kiosk browser's home button) to return. This avoids every embedding problem below.
+
+**Option 2: embed it as a dashboard in the sidebar.** In Home Assistant: **Settings, Dashboards, Add dashboard, Webpage**, enter the CounterBalance address, a title ("Budget") and an icon, and tick **Show in sidebar**. (The old `panel_iframe` setting in `configuration.yaml` was deprecated in 2024; use this instead.) Two things can stop this from working:
+
+- **HTTP inside HTTPS is blocked.** If you open Home Assistant over HTTPS (for example through Nabu Casa or your own certificate), the browser refuses to show an `http://` page inside it. Either open Home Assistant over plain HTTP on your home network, or put CounterBalance on HTTPS too (see [HTTPS](#https-and-the-not-secure-warning)) and use its `https://` address.
+- **The PIN screen keeps coming back.** Browsers may refuse to keep the login cookie for a page shown inside a page from another address. If you enter the PIN and the lock screen simply returns, that is the cause. Use Option 1 instead.
+
+**Option 3: one tablet, both apps.** Run Home Assistant's dashboard in Fully Kiosk Browser as the start page, and add a button to open CounterBalance (Option 1). Fully Kiosk also has a Home Assistant integration that lets Home Assistant control the tablet's screen (wake it when someone walks by, turn it off at night), which is a good fit for a kitchen display. Search "Fully Kiosk Browser" in Home Assistant's **Settings, Devices and services, Add integration**.
+
+Keep CounterBalance's PIN. It is the app's own login and is not connected to your Home Assistant accounts.
 
 ---
 
