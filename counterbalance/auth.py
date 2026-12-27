@@ -14,6 +14,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import service as svc
 
 PUBLIC = {"static", "healthz", "manifest", "sw", "login", "setup_pin", "logout"}
+# A PIN entered after scanning the "add photos" QR code unlocks only these, nothing else in the app (not even in Company mode).
+PHOTO_OK = {"photos_add", "photos_upload", "photo_file", "logout", "static", "healthz"}
 PIN_RE = re.compile(r"^\d{4,8}$")
 HASH_METHOD = "pbkdf2:sha256:200000"
 
@@ -85,6 +87,10 @@ def init_auth(app, db, wifi):
         if not svc.get_setting(con, "pin_hash"):
             return redirect(url_for("setup_pin")) if request.method == "GET" else (jsonify(error="set a PIN first"), 403)
         if session.get("v") and session["v"] == _version(con):
+            if session.get("scope") == "photos":
+                if ep in PHOTO_OK:
+                    return None
+                return redirect(url_for("photos_add")) if request.method == "GET" else (jsonify(error="photos only"), 403)
             if svc.get_setting(con, "company_mode") == "1":
                 from .company import COMPANY_OK
                 if ep not in COMPANY_OK:
@@ -97,9 +103,12 @@ def init_auth(app, db, wifi):
     def _safe_next(n):
         return n if n and n.startswith("/") and not n.startswith("//") else url_for("index")
 
-    def _unlock(con):
+    def _unlock(con, scope=None):
+        session.clear()
         session.permanent = True
         session["v"] = _version(con)
+        if scope:
+            session["scope"] = scope
 
     @app.route("/setup-pin", methods=["GET", "POST"])
     def setup_pin():
@@ -129,7 +138,7 @@ def init_auth(app, db, wifi):
                 return render_template("login.html", error=f"Too many tries. Wait {wait} seconds.", wait=wait, next=nxt), 429
             if check_password_hash(svc.get_setting(con, "pin_hash"), request.form.get("pin", "")):
                 svc.set_setting(con, "fail_count", "0")
-                _unlock(con)
+                _unlock(con, "photos" if urlsplit(nxt).path == url_for("photos_add") else None)
                 return redirect(nxt)
             fails = int(svc.get_setting(con, "fail_count", "0")) + 1
             svc.set_setting(con, "fail_count", str(fails))

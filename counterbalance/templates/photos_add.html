@@ -1,0 +1,23 @@
+{% extends "base_bare.html" %}
+{% block body %}
+<h1>Add photos</h1>
+<p class="lead">Pick pictures from this phone. They play on the tablet in Company mode. {{ n }} of {{ limit }} photos so far.</p>
+<label class="btn big" for="pick" style="cursor:pointer;display:block;text-align:center;padding:22px 0;font-size:22px">Choose photos</label>
+<input id="pick" type="file" accept="image/*" multiple hidden>
+<div id="upstat" style="margin:16px 0;font-size:18px;min-height:2.4em"></div>
+<p class="lead" style="font-size:.9rem">This phone can only add photos. Location data is removed and pictures are shrunk to save space.</p>
+<p class="lead" style="font-size:.9rem"><a href="{{ url_for('logout') }}">Sign out of this phone</a></p>
+{% endblock %}
+{% block scripts %}<script>
+const stat=document.getElementById('upstat');let total={{ n }};
+document.getElementById('pick').addEventListener('change',async e=>{
+  const files=[...e.target.files];let ok=0,bad=[];
+  for(let i=0;i<files.length;i++){stat.textContent='Adding photo '+(i+1)+' of '+files.length+'...';
+    const fd=new FormData();fd.append('photo',files[i]);
+    try{const r=await fetch('/photos/upload',{method:'POST',body:fd});const j=await r.json();if(j.ok)ok++;else bad.push(files[i].name+': '+j.error);}
+    catch(_){bad.push(files[i].name+': the upload was interrupted');}}
+  e.target.value='';total+=ok;
+  let m=ok?'Added '+ok+' photo'+(ok>1?'s':'')+'. Now '+total+' on the tablet. Choose more any time.':'';
+  if(bad.length)m+=(m?'<br>':'')+'Could not add:<br>'+bad.map(b=>b.replace(/</g,'&lt;')).join('<br>');
+  stat.innerHTML=m;});
+</script>{% endblock %}

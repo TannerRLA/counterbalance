@@ -11,6 +11,13 @@
  <input id="pick" type="file" accept="image/*" multiple hidden></div>
 <p class="note" style="margin:0 0 6px">These play in a loop when you turn on Company mode (the button at the top of every page). Photos are shrunk to save space and location data is removed. {{ rows|length }} of {{ limit }} photos, {{ '%.1f' % (total/1048576) }} MB used.</p>
 <div id="upstat"></div>
+{% if phone_url %}<div class="card" style="display:flex;gap:22px;align-items:center;padding:16px 20px;margin:6px 0 16px">
+ <div style="background:#fff;padding:6px;border-radius:10px;width:164px;height:164px;flex:none">{% if qr %}<div style="width:100%;height:100%" class="qr">{{ qr }}</div>{% endif %}</div>
+ <div><div style="font-weight:700;font-size:20px">Add photos from a phone</div>
+ <div style="color:var(--mute);margin:4px 0 8px">{% if qr %}Point the phone camera at this code, {% else %}On the phone, open the address below, {% endif %}enter the PIN, and choose photos. That phone can only add photos, nothing else in the app.</div>
+ <div style="color:var(--mute);font-size:15px">Or type <b>{{ phone_url }}</b></div></div></div>
+<style>.qr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}</style>
+{% else %}<div class="note" style="margin:6px 0 12px">To add photos from a phone, open this page using the address other devices use (not "localhost"), and a code will appear here.</div>{% endif %}
 {% if not rows %}<div class="card" style="padding:28px">No photos yet. Tap <b>+ Add photos</b> and choose pictures from your tablet.</div>{% endif %}
 <div class="pgrid">{% for r in rows %}<div class="pcard"><img src="{{ url_for('photo_file', pid=r.id, kind='thumb') }}" loading="lazy" alt=""><button aria-label="Remove photo" onclick="askDel({{ r.id }})">&times;</button></div>{% endfor %}</div>
 <div style="height:60px"></div>

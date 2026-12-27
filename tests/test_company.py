@@ -184,3 +184,76 @@ def test_support_state_reads_tailscale(monkeypatch):
     support.set_runner(lambda a, timeout=30: (1, "garbage"))
     assert support.state() == {"installed": True, "running": False}
     support.set_runner(None)
+
+
+# ---------------------------------------------------------------- phone QR upload
+def phone(app):
+    """A second device that has not unlocked anything yet."""
+    return app.test_client()
+
+
+def scan_and_login(ph, pin="2468"):
+    r = ph.get("/photos/add")
+    assert r.status_code == 302 and "/login" in r.headers["Location"] and "next=%2Fphotos%2Fadd" in r.headers["Location"].replace("/photos/add", "%2Fphotos%2Fadd")
+    return ph.post("/login", data=dict(pin=pin, next="/photos/add"))
+
+
+def photos_page_at(app, host):
+    """Open /photos as the tablet would when it is addressed by `host` (cookies are per host, so log in on that host)."""
+    cl = app.test_client()
+    cl.post("/login", data=dict(pin="2468", next="/"), environ_overrides={"HTTP_HOST": host})
+    return cl.get("/photos", environ_overrides={"HTTP_HOST": host}).get_data(as_text=True)
+
+
+def test_photos_page_shows_a_qr_code_and_the_address_a_phone_should_open(app, c):
+    html = photos_page_at(app, "192.168.1.20:8080")
+    assert "<svg" in html and "http://192.168.1.20:8080/photos/add" in html
+
+
+def test_no_qr_when_the_page_is_opened_as_localhost(app, c):
+    for host in ("localhost:8080", "127.0.0.1:8080"):
+        html = photos_page_at(app, host)
+        assert "<svg" not in html and "Add photos from a phone" not in html and 'not "localhost"' in html
+
+
+def test_scanning_asks_for_the_pin_then_lands_on_the_photo_page(app, c):
+    ph = phone(app)
+    r = scan_and_login(ph)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/photos/add")
+    assert "Choose photos" in ph.get("/photos/add").get_data(as_text=True)
+
+
+def test_a_wrong_pin_does_not_open_the_photo_page(app, c):
+    ph = phone(app)
+    assert scan_and_login(ph, "0000").status_code == 401
+    assert ph.get("/photos/add").status_code == 302
+
+
+def test_the_phone_session_can_add_photos_but_nothing_else(app, c):
+    ph = phone(app)
+    scan_and_login(ph)
+    assert upload(ph, img_bytes()).get_json()["ok"] is True
+    for u in ("/", "/month/2026-12", "/balances", "/settings", "/photos", "/projection"):
+        r = ph.get(u)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/photos/add"), u
+    assert ph.post("/settings", data=dict(sound_on="0")).status_code == 403
+    assert ph.post("/photos/1/delete").status_code == 403
+    assert ph.get("/backup").status_code == 302
+
+
+def test_the_phone_session_still_works_while_company_mode_is_on(app, c):
+    ph = phone(app)
+    scan_and_login(ph)
+    c.post("/company/on")
+    assert upload(ph, img_bytes()).get_json()["ok"] is True
+    assert ph.get("/photos/add").status_code == 200
+
+
+def test_unlocking_normally_on_the_phone_gives_the_full_app(app, c):
+    ph = phone(app)
+    ph.post("/login", data=dict(pin="2468", next="/"))
+    assert ph.get("/balances").status_code == 200
+
+
+def test_the_full_session_on_the_tablet_is_unaffected(c):
+    assert c.get("/balances").status_code == 200 and c.get("/photos/add").status_code == 200

@@ -2,6 +2,9 @@
 does, and the server refuses every budget page while it is on, so nothing financial is reachable from the tablet."""
 import os
 import time
+from urllib.parse import urlsplit
+
+from markupsafe import Markup
 
 from flask import abort, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.security import check_password_hash
@@ -22,11 +25,32 @@ def init_company(app, db):
         return con.execute("SELECT COUNT(*) FROM photos").fetchone()[0]
 
     # ------------------------------------------------------------ manage
+    def phone_address():
+        """The address a phone should open, or None when this page was opened as localhost (a phone cannot reach that)."""
+        host = (urlsplit("//" + request.host).hostname or "").lower()
+        if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost"):
+            return None
+        return request.host_url.rstrip("/") + url_for("photos_add")
+
+    def qr_svg(text):
+        try:
+            import segno
+        except ImportError:                                     # the address is still shown as text
+            return None
+        return Markup(segno.make(text, error="m").svg_inline(scale=1, border=1, omitsize=True, dark="#000000", light="#ffffff"))
+
     @app.route("/photos")
     def photos_page():
         con = db()
         rows = con.execute("SELECT * FROM photos ORDER BY id DESC").fetchall()
-        return render_template("photos.html", rows=rows, total=sum(r["bytes"] for r in rows), limit=photos.MAX_PHOTOS, page="settings")
+        addr = phone_address()
+        return render_template("photos.html", rows=rows, total=sum(r["bytes"] for r in rows), limit=photos.MAX_PHOTOS, page="settings",
+                               phone_url=addr, qr=qr_svg(addr) if addr else None)
+
+    @app.route("/photos/add")
+    def photos_add():
+        """What the QR code opens on a phone: a bare page that only adds photos. Needs the PIN, and the PIN opens nothing else."""
+        return render_template("photos_add.html", n=count(db()), limit=photos.MAX_PHOTOS)
 
     @app.post("/photos/upload")
     def photos_upload():
