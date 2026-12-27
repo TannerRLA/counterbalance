@@ -1,0 +1,29 @@
+{% extends "base_bare.html" %}
+{% block body %}
+<style>.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}.step h2{margin:0 0 8px;font-size:20px}
+.step details{border-top:1px solid var(--line);padding:10px 0}.step summary{font-weight:700;cursor:pointer;font-size:17px}.step ol{margin:8px 0 2px 20px;padding:0;line-height:1.5}</style>
+<h1>Connecting securely</h1>
+<p class="lead" id="chk">Checking whether this device already trusts the secure connection...</p>
+<div id="need" style="display:none">
+ <div class="step"><h2>One-time setup for this device</h2>
+  <p class="lead" style="margin-top:0">This device does not trust the certificate yet. Install it once, then come back to this page and tap the green button.</p>
+  <a class="btn big" href="{{ url_for('trust_ca') }}" style="display:inline-block">Download the certificate</a>
+  {% include '_trust_steps.html' %}
+ </div>
+ <button class="btn big" style="width:100%;margin-bottom:12px" onclick="probe()">I installed it, check again</button>
+ <p class="lead" style="font-size:.9rem"><a href="{{ to }}">Continue without HTTPS</a> (works, but your PIN travels unencrypted on your Wi-Fi and the browser says "Not secure").</p>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const base={{ base|tojson }}, to={{ to|tojson }};
+function probe(){
+  document.getElementById('chk').textContent='Checking whether this device already trusts the secure connection...';document.getElementById('need').style.display='none';
+  const im=new Image();let done=false;
+  const fail=()=>{if(done)return;done=true;document.getElementById('chk').textContent='';document.getElementById('need').style.display='block';};
+  const t=setTimeout(fail,7000);
+  im.onload=()=>{if(done)return;done=true;clearTimeout(t);location.replace(base+to);};
+  im.onerror=()=>{clearTimeout(t);fail();};
+  im.src=base+'/static/icon-192.png?probe='+Date.now();
+}
+probe();
+</script>{% endblock %}

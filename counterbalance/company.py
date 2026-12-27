@@ -8,6 +8,7 @@ from flask import abort, jsonify, redirect, render_template, request, send_file,
 from werkzeug.security import check_password_hash
 
 from . import photos, qr, service as svc
+from .trust import http_origin
 
 COMPANY_OK = {"company", "company_photos", "company_exit", "company_on", "photo_file", "logout", "static", "healthz"}
 
@@ -28,7 +29,7 @@ def init_company(app, db):
         host = (urlsplit("//" + request.host).hostname or "").lower()
         if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost"):
             return None
-        return request.host_url.rstrip("/") + url_for("photos_add")
+        return http_origin() + url_for("connect", to=url_for("photos_add"))
 
     @app.route("/photos")
     def photos_page():

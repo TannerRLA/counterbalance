@@ -1,0 +1,20 @@
+ <details><summary>Android phone or tablet</summary><ol>
+  <li>Download the certificate above (a screen lock must be set on the device).</li>
+  <li>Open <b>Settings</b> and search for <b>CA certificate</b> (usually Security, then Encryption and credentials, then Install a certificate).</li>
+  <li>Choose <b>CA certificate</b>, tap <b>Install anyway</b>, then pick the file <b>counterbalance-ca.crt</b> from Downloads.</li>
+  <li>Close and reopen the browser or app.</li></ol></details>
+ <details><summary>iPhone or iPad</summary><ol>
+  <li>Open this page in <b>Safari</b> and tap Download, then <b>Allow</b>.</li>
+  <li><b>Settings</b>, then the new <b>Profile Downloaded</b> line at the top, then <b>Install</b>.</li>
+  <li><b>Settings, General, About, Certificate Trust Settings</b>: switch on <b>CounterBalance Local CA</b>.</li></ol></details>
+ <details><summary>Mac</summary><ol>
+  <li>Double-click the downloaded file. Keychain Access opens; add it to the <b>login</b> keychain.</li>
+  <li>Double-click <b>CounterBalance Local CA</b>, open <b>Trust</b>, and set "When using this certificate" to <b>Always Trust</b>.</li>
+  <li>Close Keychain Access (it asks for your Mac password) and restart the browser.</li></ol></details>
+ <details><summary>Windows</summary><ol>
+  <li>Double-click the downloaded file, choose <b>Install Certificate</b>, then <b>Local Machine</b>.</li>
+  <li>Pick <b>Place all certificates in the following store</b>, browse to <b>Trusted Root Certification Authorities</b>, and finish.</li>
+  <li>Restart the browser. (Firefox keeps its own list: Settings, Privacy and Security, Certificates, View Certificates, Authorities, Import.)</li></ol></details>
+ <details><summary>Home Assistant app</summary><ol>
+  <li>Install the certificate in Android as above. The Home Assistant app uses the same list.</li>
+  <li>Use the HTTPS address in the dashboard card (the README, "Using it with Home Assistant").</li></ol></details>

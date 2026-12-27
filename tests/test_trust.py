@@ -96,3 +96,44 @@ def test_private_key_is_not_in_the_public_folder_when_a_separate_ca_dir_is_used(
     tls, ca = tmp_path / "tls", tmp_path / "ca"
     run_cert(tls, CB_CA_DIR=str(ca))
     assert (ca / "ca.key").exists() and not (tls / "ca.key").exists() and not list(tls.rglob("ca.key"))
+
+
+# ---------------------------------------------------------------- /connect (what the photo QR code opens)
+def test_connect_goes_straight_on_when_https_is_not_set_up(client):
+    r = client.get("/connect?to=/photos/add")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/photos/add")
+
+
+def test_connect_never_redirects_off_site(client):
+    for bad in ("//evil.example/x", "https://evil.example", "javascript:alert(1)"):
+        r = client.get("/connect", query_string={"to": bad})
+        assert r.status_code == 302 and r.headers["Location"].endswith("/") and "evil" not in r.headers["Location"]
+
+
+@needs_openssl
+def test_connect_checks_trust_then_carries_on_over_https(client, tmp_path):
+    run_cert(tmp_path / "tls", CB_HOSTS="10.0.0.58")
+    html = client.get("/connect?to=/photos/add", environ_overrides={"HTTP_HOST": "10.0.0.58:8080"}).get_data(as_text=True)
+    assert "https://10.0.0.58:8443" in html and "/photos/add" in html and "I installed it" in html and "Continue without HTTPS" in html
+    assert "Android phone or tablet" in html                                      # the install steps are right on this page
+    # an address the certificate does not cover cannot be offered over https: carry on with plain http
+    assert client.get("/connect?to=/photos/add", environ_overrides={"HTTP_HOST": "192.168.9.9:8080"}).status_code == 302
+
+
+@needs_openssl
+def test_the_qr_code_always_uses_the_http_address_even_when_the_tablet_is_on_https(app_with_pin):
+    app, tls = app_with_pin
+    cl = app.test_client()
+    cl.post("/login", data=dict(pin="2468", next="/"), base_url="https://10.0.0.58:8443")
+    html = cl.get("/photos", base_url="https://10.0.0.58:8443").get_data(as_text=True)
+    assert "http://10.0.0.58:8080/connect?to=/photos/add" in html and "https://10.0.0.58:8443/connect" not in html
+
+
+@pytest.fixture
+def app_with_pin(tmp_path, monkeypatch):
+    monkeypatch.setenv("CB_MODE", "docker")
+    monkeypatch.setenv("CB_TLS_DIR", str(tmp_path / "tls"))
+    monkeypatch.setenv("CB_HTTP_PORT", "8080"); monkeypatch.setenv("CB_HTTPS_PORT", "8443")
+    app = create_app(str(tmp_path / "t.db"), today=date(2027, 1, 5)); app.testing = True
+    app.test_client().post("/setup-pin", data=dict(pin="2468", again="2468"))
+    return app, tmp_path / "tls"

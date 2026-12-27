@@ -4,9 +4,28 @@ file only reads the public parts: ca.crt and names.txt (the addresses the certif
 import os
 from urllib.parse import urlsplit
 
-from flask import abort, render_template, request, send_file
+from flask import abort, redirect, render_template, request, send_file
 
 from . import qr
+
+
+def _with_port(h, port):
+    h = f"[{h}]" if ":" in h else h
+    return f"{h}:{port}" if port else h
+
+
+def _port(env):
+    p = os.environ.get(env, "")
+    return "" if p in ("80", "443") else p
+
+
+def http_origin():
+    """http://host[:port] for the address this request used. A QR code must use this, not an https address, so a phone that does
+    not trust the certificate yet can still open it. Falls back to the request's own address when the HTTP port is not known."""
+    h = (urlsplit("//" + request.host).hostname or "").lower()
+    if (request.is_secure or request.headers.get("X-Forwarded-Proto") == "https") and os.environ.get("CB_HTTP_PORT"):
+        return "http://" + _with_port(h, _port("CB_HTTP_PORT"))
+    return request.host_url.rstrip("/")
 
 
 def init_trust(app):
@@ -30,9 +49,7 @@ def init_trust(app):
     def host():
         return (urlsplit("//" + request.host).hostname or "").lower()
 
-    def with_port(h, port):
-        h = f"[{h}]" if ":" in h else h
-        return f"{h}:{port}" if port else h
+    with_port = _with_port
 
     @app.route("/trust")
     def trust():
@@ -57,3 +74,18 @@ def init_trust(app):
         if not p:
             abort(404)
         return send_file(p, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="counterbalance-ca.crt")
+
+    @app.get("/connect")
+    def connect():
+        """What a QR code opens on a phone. If this machine has HTTPS and the phone already trusts its certificate, the page
+        carries on over HTTPS by itself; if not, it shows the one-time install steps right here, so the PIN is never typed
+        over plain HTTP by accident. Without HTTPS set up it simply carries on to the page."""
+        to = request.args.get("to", "/")
+        to = to if to.startswith("/") and not to.startswith("//") else "/"
+        h = host()
+        base = None
+        if ca_path() and not secure() and h in names() and h not in ("localhost", "127.0.0.1"):
+            base = "https://" + with_port(h, _port("CB_HTTPS_PORT"))
+        if base is None:
+            return redirect(to)
+        return render_template("connect.html", base=base, to=to)

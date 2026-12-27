@@ -13,7 +13,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import service as svc
 
-PUBLIC = {"static", "healthz", "manifest", "sw", "login", "setup_pin", "logout", "trust", "trust_ca"}   # trust: the authority's public certificate only
+PUBLIC = {"static", "healthz", "manifest", "sw", "login", "setup_pin", "logout", "trust", "trust_ca", "connect"}   # trust: the authority's public certificate only
 # A PIN entered after scanning the "add photos" QR code unlocks only these, nothing else in the app (not even in Company mode).
 PHOTO_OK = {"photos_add", "photos_upload", "photo_file", "logout", "static", "healthz"}
 PIN_RE = re.compile(r"^\d{4,8}$")

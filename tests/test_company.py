@@ -207,7 +207,7 @@ def photos_page_at(app, host):
 
 def test_photos_page_shows_a_qr_code_and_the_address_a_phone_should_open(app, c):
     html = photos_page_at(app, "192.168.1.20:8080")
-    assert "<svg" in html and "http://192.168.1.20:8080/photos/add" in html
+    assert "<svg" in html and "http://192.168.1.20:8080/connect?to=/photos/add" in html
 
 
 def test_no_qr_when_the_page_is_opened_as_localhost(app, c):
