@@ -75,6 +75,7 @@ def create_app(db_path=None, today=None):
         con = db()
         return dict(due_dates=_due_dates(con), today=now_date(), cur_month=svc.month_of(now_date()),
                     sound_on=svc.get_setting(con, "sound_on", "1") == "1",
+                    theme=(lambda t: t if t in ("light", "dark") else "auto")(svc.get_setting(con, "theme", "auto")),
                     lead=int(svc.get_setting(con, "alert_lead_days", "3")),
                     repeat=int(svc.get_setting(con, "repeat_minutes", "30")),
                     quiet=(svc.get_setting(con, "quiet_start", "22:00"), svc.get_setting(con, "quiet_end", "07:00")),
@@ -693,13 +694,13 @@ def create_app(db_path=None, today=None):
         n = con.execute("SELECT COUNT(*) FROM bill_templates WHERE active=1").fetchone()[0]
         last = None
         return render_template("settings.html", n_tpl=n, page="settings", wst=wifi.status(), sup=support.state() if app.config["APPLIANCE"] else None, s={k: svc.get_setting(con, k) for k in
-                               ("alert_lead_days", "sound_on", "repeat_minutes", "quiet_start", "quiet_end", "support_access", "company_seconds", "company_shuffle", "tracking_start")},
+                               ("alert_lead_days", "sound_on", "repeat_minutes", "quiet_start", "quiet_end", "support_access", "company_seconds", "company_shuffle", "tracking_start", "theme")},
                                month_opts=[(m, date(int(m[:4]), int(m[5:]), 1).strftime("%B %Y")) for m in (svc.shift_month("2026-10", i) for i in range(15))],
                                n_photos=con.execute("SELECT COUNT(*) FROM photos").fetchone()[0])
 
     SETTING_RULES = {"alert_lead_days": ("int", 0, 14), "repeat_minutes": ("int", 5, 240), "company_seconds": ("int", 3, 120),
                      "sound_on": ("bool",), "support_access": ("bool",), "company_shuffle": ("bool",),
-                     "quiet_start": ("time",), "quiet_end": ("time",), "tracking_start": ("month",)}
+                     "quiet_start": ("time",), "quiet_end": ("time",), "tracking_start": ("month",), "theme": ("enum", ("auto", "light", "dark"))}
 
     def _valid_setting(k, v):
         rule = SETTING_RULES[k]
@@ -707,6 +708,8 @@ def create_app(db_path=None, today=None):
             return v.isdigit() and rule[1] <= int(v) <= rule[2]
         if rule[0] == "bool":
             return v in ("0", "1")
+        if rule[0] == "enum":
+            return v in rule[1]
         if rule[0] == "month":
             return bool(re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v))
         return bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v))

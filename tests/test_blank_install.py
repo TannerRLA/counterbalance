@@ -37,3 +37,23 @@ def test_first_run_flow_from_nothing(blank):
     assert "Visa" in html and "Rent" in html
     assert "Rent" in blank.get("/month/2027-02").get_data(as_text=True)          # the repeating bill carries forward
     assert "Visa" in blank.get("/balances").get_data(as_text=True)
+
+
+def test_appearance_setting_defaults_to_automatic_and_applies_everywhere(blank):
+    assert 'data-theme="auto"' in blank.get("/settings").get_data(as_text=True)
+    assert blank.post("/settings", data=dict(theme="dark")).status_code == 200
+    for u in ("/settings", "/month/2027-01", "/start?step=welcome"):
+        assert 'data-theme="dark"' in blank.get(u, follow_redirects=True).get_data(as_text=True), u
+    assert blank.post("/settings", data=dict(theme="light")).status_code == 200
+    assert 'data-theme="light"' in blank.get("/settings").get_data(as_text=True)
+
+
+def test_appearance_setting_rejects_unknown_values(blank):
+    assert blank.post("/settings", data=dict(theme="purple")).status_code == 400
+    assert 'data-theme="auto"' in blank.get("/settings").get_data(as_text=True)
+
+
+def test_lock_screen_follows_the_chosen_appearance(blank):
+    blank.post("/settings", data=dict(theme="dark"))
+    anon = blank.application.test_client()
+    assert 'data-theme="dark"' in anon.get("/login").get_data(as_text=True)

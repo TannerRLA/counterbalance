@@ -12,6 +12,8 @@
    <input type="time" value="{{ s.quiet_end }}" onchange="setting('quiet_end',this.value)" style="font-size:16px;padding:8px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)"></div>
   <div class="item"><div class="nm">Start tracking in<small>Earlier months show the plan only. No late flags or alerts for them.</small></div>
    <select onchange="setting('tracking_start',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for v,l in month_opts %}<option value="{{ v }}" {{ 'selected' if s.tracking_start==v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="item"><div class="nm">Appearance<small>Automatic follows this device's light or dark setting</small></div>
+   <select onchange="document.documentElement.dataset.theme=this.value;setting('theme',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for v,l in [('auto','Automatic'),('light','Light'),('dark','Dark')] %}<option value="{{ v }}" {{ 'selected' if theme==v }}>{{ l }}</option>{% endfor %}</select></div>
   <div class="item"><div class="nm">Test the sounds<small>Yellow chime and red alarm</small></div><button class="btn" onclick="SOUNDS.yellow()">Yellow</button><button class="btn danger" onclick="SOUNDS.red()">Red</button></div>
  </div>
  <div class="card set">

@@ -5,8 +5,12 @@
   --red-bg:#fde0dd; --red-line:#d8453a; --red-ink:#8a1c14;
   --paid-bg:#dcedd5; --paid-ink:#3d6b34;
 }
+:root{color-scheme:light}
+/* Settings > Appearance: data-theme is "light", "dark" or "auto" (follow the device) */
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14181d;--card:#1d232a;--ink:#e8ebee;--mute:#98a1ac;--line:#2c343d;
+  --yellow-bg:#3a3213;--yellow-ink:#f3dc83;--red-bg:#40201e;--red-ink:#ffb3ab;--paid-bg:#22392c;--paid-ink:#a5d6b0;}
 @media (prefers-color-scheme: dark){
-  :root{--bg:#14181d;--card:#1d232a;--ink:#e8ebee;--mute:#98a1ac;--line:#2c343d;
+  :root:not([data-theme="light"]):not([data-theme="dark"]){color-scheme:dark;--bg:#14181d;--card:#1d232a;--ink:#e8ebee;--mute:#98a1ac;--line:#2c343d;
   --yellow-bg:#3a3213;--yellow-ink:#f3dc83;--red-bg:#40201e;--red-ink:#ffb3ab;--paid-bg:#22392c;--paid-ink:#a5d6b0;}
 }
 *{box-sizing:border-box}

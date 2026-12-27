@@ -52,7 +52,9 @@
  const zone=(Intl.DateTimeFormat().resolvedOptions().timeZone)||'';
  if(local===srv)ok('c_date',true,'The app and this device agree it is '+srv+(zone?' ('+zone+').':'.'));
  else ok('c_date',false,'This device says '+local+' but the app says '+srv+'.{% if not appliance %} Set TZ in the .env file (for example TZ=America/Chicago) and restart the container.{% else %} Check the tablet date and time are set to automatic.{% endif %}');
- if(location.protocol==='https:'&&window.isSecureContext)ok('c_sec',true,'Yes. You can install the app to the home screen.');
+ let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+ if(framed)ok('c_sec',true,'Not needed here. This page is shown inside another app (such as Home Assistant), which is what you open.');
+ else if(location.protocol==='https:'&&window.isSecureContext)ok('c_sec',true,'Yes. You can install the app to the home screen.');
  else if(location.protocol==='https:')ok('c_sec',false,'The page is HTTPS but the browser does not trust the certificate yet. Install the certificate (see the setup guide), then reload.');
  else ok('c_sec',null,'Not secure (plain http). It works, but Chrome cannot install it as a full-screen app until you use https and trust its certificate.');
 })();
