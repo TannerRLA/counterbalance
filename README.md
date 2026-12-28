@@ -26,11 +26,12 @@ Two ways to run it:
 2. [Keep it running: Mac, Windows, Linux, NAS](#keep-it-running-mac-windows-linux-nas)
 3. [Run it on a Raspberry Pi](#run-it-on-a-raspberry-pi)
 4. [First run: Get started](#first-run-get-started)
-5. [Put it on the tablet](#put-it-on-the-tablet)
-6. [HTTPS and the "Not secure" warning](#https-and-the-not-secure-warning)
-7. [Backups, upgrades, removal](#backups-upgrades-removal)
-8. [Troubleshooting](#troubleshooting)
-9. [How it works, and development](#how-it-works-and-development)
+5. [The buttons at the top](#the-buttons-at-the-top)
+6. [Put it on the tablet](#put-it-on-the-tablet)
+7. [HTTPS and the "Not secure" warning](#https-and-the-not-secure-warning)
+8. [Backups, upgrades, removal](#backups-upgrades-removal)
+9. [Troubleshooting](#troubleshooting)
+10. [How it works, and development](#how-it-works-and-development)
 
 ---
 
@@ -284,6 +285,16 @@ Three days before each payday a yellow **Update pay** banner appears on every pa
 
 ---
 
+## The buttons at the top
+
+Three buttons sit in the header of every page.
+
+- **Company mode.** For when guests are over. Tap it and the budget is hidden and your photos play in a loop. Turning it on needs no PIN; **leaving it needs the PIN** (tap the screen, tap **Exit company mode**, enter the PIN). While it is on, the app refuses every budget page, so nothing financial can be reached from that screen. Add or remove photos in **Settings, Company mode, Photos**: up to 300 photos, each shrunk to save space, with location data removed.
+- **Refresh.** A hard refresh for troubleshooting. It makes this device forget everything it saved about the app (the background worker and any stored copies of pages and files), downloads the page's files again from the app, then reloads. Use it when a page looks out of date after an upgrade, a button does nothing, or something looks wrong and you want to rule out stale files. It does not sign you out and does not change any data.
+- **Sound alerts.** Tap once after opening the app so the browser allows audio (see [Alerts](#alerts)).
+
+---
+
 ## Put it on the tablet
 
 CounterBalance works in any modern browser, so almost any tablet or touch screen will do. The goal for a kitchen-counter device is simple: the page stays open, the screen stays on, and nobody can wander off into other apps by accident. This section covers the basics, then Android kiosk options, then other devices, then Home Assistant.
@@ -480,6 +491,7 @@ The next person to open the app chooses a new PIN. Your data is not touched.
 | `counterbalance.local` does not work | Use the Pi's IP address from your router instead. Some Android versions and some networks do not resolve `.local` names. |
 | "Not secure" in the address bar | Expected over plain HTTP. For the padlock, set up [HTTPS](#https-and-the-not-secure-warning) and install the certificate on the device. |
 | Due dates look a day off | The time zone is wrong. Docker: set `TZ` in `.env` and run `docker compose up -d`. The Connection check step in Get started tells you when the device and the app disagree. |
+| The app looks out of date, or a button does nothing | Tap **Refresh** in the header (next to Company mode). It clears this device's saved copies of the app and reloads, without signing you out or touching your data. If it still looks wrong after an upgrade, make sure the new code was copied and the app restarted (see [Backups, upgrades, removal](#backups-upgrades-removal)). |
 | Forgot the PIN | Your data is safe and the PIN can be cleared from the computer that runs the app (a PIN is not stored anywhere you could read it). Follow [Forgot the PIN](#forgot-the-pin). |
 | No sound | Tap the screen once, check the "Sound alerts" pill says **on**, raise the media volume, and keep the screen awake. |
 | The Pi opened `CounterBalance-Setup` | It lost its Wi-Fi (new password or router). Follow [the hotspot steps](#the-wi-fi-setup-hotspot-default-install). |
