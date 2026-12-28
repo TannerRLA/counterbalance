@@ -16,6 +16,7 @@
   <span class="sub">{{ today.strftime('%A, %b %-d') }}{% if fixed_today %} (demo date){% endif %}</span>
   <span class="spacer"></span>
   <button class="sound" id="companybtn" onclick="enterCompany()" style="cursor:pointer;color:var(--ink);font-weight:600;margin-right:10px;background:var(--card);font-family:inherit;font-size:14px">Company mode</button>
+  <button class="sound" id="refreshbtn" type="button" onclick="hardRefresh(this)" title="Reload this page and clear anything saved on this device" style="cursor:pointer;color:var(--ink);font-weight:600;margin-right:10px;background:var(--card);font-family:inherit;font-size:14px">Refresh</button>
   <button class="sound wait" id="soundpill" type="button" style="cursor:pointer;background:var(--card);font-family:inherit;font-size:14px">Sound alerts: <b>{{ 'tap to enable' if sound_on else 'off' }}</b></button>
 </header>
 <main id="main">

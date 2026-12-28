@@ -23,3 +23,12 @@ def test_manifest_and_worker_are_public(client):
 
 def test_pages_link_manifest(client):
     assert b'rel="manifest"' in client.get("/setup-pin").data
+
+
+def test_hard_refresh_button_is_wired_next_to_company_mode(client):
+    from pathlib import Path
+    base = (Path(__file__).resolve().parent.parent / "counterbalance" / "templates" / "base.html").read_text()
+    assert base.index('id="companybtn"') < base.index('id="refreshbtn"') < base.index('id="soundpill"')
+    assert 'onclick="hardRefresh(this)"' in base
+    js = client.get("/static/app.js").get_data(as_text=True)
+    assert "async function hardRefresh" in js and "caches.delete" in js and "unregister()" in js and "location.reload()" in js

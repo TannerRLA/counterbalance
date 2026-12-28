@@ -141,5 +141,16 @@ async function enterCompany() {
   if (j.ok) location = '/company'; else toast(j.error || 'Could not start Company mode');
 }
 
+// Hard refresh: forget anything saved on this device (service workers, caches), re-download the page's files, then reload.
+async function hardRefresh(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Refreshing...'; }
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(function (r) { return r.unregister(); })); } catch (e) {}
+  try { const keys = await caches.keys(); await Promise.all(keys.map(function (k) { return caches.delete(k); })); } catch (e) {}
+  const urls = Array.prototype.map.call(document.querySelectorAll('link[href],script[src]'), function (e) { return e.href || e.src; })
+    .concat(['/sw.js', '/manifest.webmanifest']);
+  await Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }));
+  location.reload();
+}
+
 // Register the install-only service worker (helps Chrome offer "Install"; it caches nothing).
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(function () {}); }
