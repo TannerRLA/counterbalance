@@ -257,3 +257,44 @@ def test_unlocking_normally_on_the_phone_gives_the_full_app(app, c):
 
 def test_the_full_session_on_the_tablet_is_unaffected(c):
     assert c.get("/balances").status_code == 200 and c.get("/photos/add").status_code == 200
+
+
+def _appliance_client(tmp_path, appliance):
+    app = create_app(str(tmp_path / f"p{appliance}.db"))
+    app.config["APPLIANCE"] = appliance
+    c = app.test_client()
+    c.post("/setup-pin", data=dict(pin="1234", again="1234"))
+    return c
+
+
+def test_shutdown_asks_first_and_only_powers_off_on_confirm(tmp_path, nm, monkeypatch):
+    from counterbalance import power
+    calls = []
+    power.set_runner(lambda a: (calls.append(a) or (0, "")))
+    monkeypatch.setattr(power, "DELAY", 0.0)
+    try:
+        c = _appliance_client(tmp_path, True)
+        assert "Yes, shut down now" in c.get("/shutdown").get_data(as_text=True)
+        time.sleep(0.2)
+        assert calls == []                                          # just looking at the page never shuts anything down
+        html = c.post("/shutdown").get_data(as_text=True)
+        assert "safe to unplug" in html
+        time.sleep(0.3)
+        assert calls == [["systemctl", "poweroff"]]
+    finally:
+        power.set_runner(None)
+
+
+def test_shutdown_row_and_route_exist_only_on_the_appliance(tmp_path, nm):
+    from counterbalance import power
+    calls = []
+    power.set_runner(lambda a: (calls.append(a) or (0, "")))
+    try:
+        on, off = _appliance_client(tmp_path, True), _appliance_client(tmp_path, False)
+        assert "Shut down the box" in on.get("/settings").get_data(as_text=True)
+        assert "Shut down the box" not in off.get("/settings").get_data(as_text=True)
+        assert off.get("/shutdown").status_code == 404 and off.post("/shutdown").status_code == 404
+        time.sleep(0.2)
+        assert calls == []
+    finally:
+        power.set_runner(None)

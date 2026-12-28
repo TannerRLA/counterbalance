@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+<div style="max-width:720px">
+<div class="topbar2"><a class="back" href="{{ url_for('settings') }}">&lsaquo; Settings</a><h2 class="t" style="margin:0">Shut down</h2></div>
+{% if done %}
+<div class="card" style="padding:22px 24px">
+ <h1 style="margin-top:0">Shutting down...</h1>
+ <p class="lead">Wait about 30 seconds. When the little green light on the box stops blinking and stays dark, it is safe to unplug it.</p>
+ <p class="note">This page will stop working once the box is off. That is normal. To turn it back on later, just plug it in again and wait a minute or two.</p>
+</div>
+{% else %}
+<div class="card" style="padding:22px 24px">
+ <p class="lead" style="margin-top:0">This turns the box off safely, so it is okay to unplug it afterward. Nothing you have entered is lost.</p>
+ <p class="note">While it is off, this app will not open and bill alerts will not sound. Plug the box back in to turn it on again.</p>
+ <form method="post" class="acts" style="margin-top:18px"><button class="btn big" type="submit">Yes, shut down now</button><a class="btn ghost big" href="{{ url_for('settings') }}">Cancel</a></form>
+</div>
+{% endif %}
+</div>
+{% endblock %}

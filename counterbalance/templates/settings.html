@@ -29,6 +29,7 @@
    <select onchange="setting('company_seconds',this.value)" style="font-size:16px;padding:10px;border-radius:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">{% for m in [5,10,15,30,60] %}<option value="{{ m }}" {{ 'selected' if s.company_seconds|int==m }}>{{ m }} sec</option>{% endfor %}</select></div>
   <div class="item"><div class="nm">Shuffle the photos<small>Off plays them oldest to newest</small></div><div class="toggle {{ '' if s.company_shuffle=='1' else 'off' }} x" onclick="setting('company_shuffle','{{ '0' if s.company_shuffle=='1' else '1' }}')"></div></div>
 {% if appliance %}  <div class="item"><div class="nm">Support access<small>Lets the person who set this up fix problems remotely. You control this. {% if sup and sup.running %}Right now: connected.{% elif sup and sup.installed %}Right now: off.{% else %}Not available on this device.{% endif %}</small></div><div class="toggle {{ '' if s.support_access=='1' else 'off' }} x" onclick="setting('support_access','{{ '0' if s.support_access=='1' else '1' }}')"></div></div>{% endif %}
+{% if appliance %}  <div class="item"><div class="nm">Shut down the box<small>Do this before unplugging it. Turns it off safely so nothing is lost.</small></div><a class="btn ghost" href="{{ url_for('shutdown_page') }}">Shut down</a></div>{% endif %}
   <div class="item"><div class="nm">About<small>{{ brand }} 0.1</small></div></div>
  </div>
 </div>

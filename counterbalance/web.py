@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, send_file, url_for
 
-from . import projection, service as svc, support, wifi
+from . import power, projection, service as svc, support, wifi
 from .auth import init_auth, secret_key
 from .company import init_company
 from .trust import init_trust
@@ -685,6 +685,16 @@ def create_app(db_path=None, today=None):
     @app.get("/wifi/result")
     def wifi_result():
         return jsonify(wifi.RESULT)
+
+    # ------------------------------------------------------------ safe shutdown (Pi only)
+    @app.route("/shutdown", methods=["GET", "POST"])
+    def shutdown_page():
+        if not app.config["APPLIANCE"]:
+            abort(404)
+        done = request.method == "POST"
+        if done:
+            power.shutdown_soon()
+        return render_template("shutdown.html", done=done, page="settings")
 
     @app.context_processor
     def _appliance_flag():

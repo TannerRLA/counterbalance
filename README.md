@@ -228,6 +228,10 @@ While the hotspot is up it retries the saved Wi-Fi every 3 minutes, so it recove
 - **After a router or Wi-Fi password change** the Pi cannot join by itself; it opens the setup network so you can type the new password.
 - The Pi only supports **2.4 GHz** Wi-Fi. If your router puts 2.4 GHz and 5 GHz under one name, that is fine; if they have separate names, choose the 2.4 GHz one.
 
+### Turning the Pi off safely
+
+Pulling the plug on a running Pi can damage its memory card. Settings has a **Shut down the box** row, shown only on the Pi. Tap it, confirm, and wait about 30 seconds until the green light stops blinking and stays dark; then it is safe to unplug. To turn it back on, plug it in and wait a minute or two. It needs the one-line permission in `deploy/50-counterbalance-networkmanager.rules.in`, which `install_pi.sh` already installs with the Wi-Fi setup. On a Pi set up before this existed, re-run the installer or copy that rule into `/etc/polkit-1/rules.d/`.
+
 ### HTTPS on the Pi
 
 The installer sets this up for you (skip it with `--no-tls`). See [HTTPS](#https-and-the-not-secure-warning) below.

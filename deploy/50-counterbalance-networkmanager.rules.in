@@ -5,3 +5,10 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
 });
+
+// Let the same user power the Pi off from the Settings page ("Shut down the box"), so nobody has to pull the plug.
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.login1.power-off") == 0 && subject.user == "__USER__") {
+        return polkit.Result.YES;
+    }
+});
